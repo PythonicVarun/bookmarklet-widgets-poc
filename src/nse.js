@@ -1,4 +1,5 @@
 // bookmarklet: 📈 NSE watchlist
+// about: On nseindia.com. Whether the market is open, NIFTY 50, BANK and IT, and a watchlist you can add symbols to. Updates every 30 seconds.
 import { createWidget, fetchOk, HttpError } from "./widget-shell.js";
 
 // NSE's own frontend endpoints (checked 21 Dec 2026; nseindia.com 301s to nseindia.in).

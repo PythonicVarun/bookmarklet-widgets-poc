@@ -3,7 +3,8 @@
 Usage: uv run build.py
 
 Every src/*.js except the shared modules is a widget entry point and needs a
-`// bookmarklet: <name>` line, which becomes the bookmark's label. esbuild (via npx)
+`// bookmarklet: <name>` line, which becomes the bookmark's label, and an
+`// about: <text>` line, shown under it on the install page. esbuild (via npx)
 inlines the shell into each one, so every bookmarklet is self-contained: Gmail's CSP
 blocks loading scripts from anywhere else.
 """
@@ -29,19 +30,31 @@ ESBUILD_FLAGS = [
     "--log-level=warning",
 ]
 TITLE_PATTERN = re.compile(r"^// bookmarklet: (.+)$", re.MULTILINE)
+ABOUT_PATTERN = re.compile(r"^// about: (.+)$", re.MULTILINE)
 MARKERS = re.compile(
     r"(<!-- bookmarklets:start -->).*?(<!-- bookmarklets:end -->)", re.DOTALL
 )
 
 
+# Shown first on the install page, in this order; any other widget follows alphabetically.
+FEATURED = ("gmail.js", "nse.js", "gemini.js")
+
+
 def widget_sources() -> list[Path]:
-    return sorted(path for path in SRC.glob("*.js") if path.name not in SHARED_MODULES)
+    sources = [path for path in SRC.glob("*.js") if path.name not in SHARED_MODULES]
+    return sorted(
+        sources,
+        key=lambda path: (
+            FEATURED.index(path.name) if path.name in FEATURED else len(FEATURED),
+            path.name,
+        ),
+    )
 
 
-def read_title(source: Path) -> str:
-    match = TITLE_PATTERN.search(source.read_text(encoding="utf-8"))
+def read_header(source: Path, pattern: re.Pattern[str], label: str) -> str:
+    match = pattern.search(source.read_text(encoding="utf-8"))
     if not match:
-        raise ValueError(f"{source.name} has no '// bookmarklet: <name>' line")
+        raise ValueError(f"{source.name} has no '// {label}: <text>' line")
     return match.group(1).strip()
 
 
@@ -61,8 +74,12 @@ def to_bookmarklet(code: str) -> str:
     return f"javascript:{quote(code, safe='')}"
 
 
-def render_link(title: str, href: str) -> str:
-    return f'      <a class="bookmarklet" href="{html.escape(href)}">{html.escape(title)}</a>'
+def render_card(title: str, about: str, href: str) -> str:
+    return (
+        '      <li class="card">'
+        f'<a class="bookmarklet" href="{html.escape(href)}">{html.escape(title)}</a>'
+        f"<p>{html.escape(about)}</p></li>"
+    )
 
 
 def inject_links(page: str, links: str) -> str:
@@ -78,9 +95,10 @@ def inject_links(page: str, links: str) -> str:
 def main() -> int:
     links: list[str] = []
     for source in widget_sources():
-        title = read_title(source)
+        title = read_header(source, TITLE_PATTERN, "bookmarklet")
+        about = read_header(source, ABOUT_PATTERN, "about")
         href = to_bookmarklet(bundle(source))
-        links.append(render_link(title, href))
+        links.append(render_card(title, about, href))
         print(f"{source.name}: {title} ({len(href) / 1024:.1f} KiB)", file=sys.stderr)
     INDEX.write_text(
         inject_links(INDEX.read_text(encoding="utf-8"), "\n".join(links)),

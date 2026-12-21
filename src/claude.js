@@ -1,4 +1,5 @@
 // bookmarklet: 🧡 Claude status
+// about: On claude.ai. Same as Gemini: still answering or done, how long it took, and the start of the reply.
 import { createChatStatusWidget } from "./chat-status.js";
 
 // claude.ai's markup (checked 21 Dec 2026 on a saved chat): each answer is a
