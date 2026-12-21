@@ -4,7 +4,7 @@ Always-on-top status widgets you open with a single bookmark click. No extension
 
 Planned widgets:
 
-- **Gmail**: unread mail, then threads waiting on your reply and sent mail with no follow-up
+- **Gmail**: threads waiting on your reply, mail you sent that's had no reply for 2+ days, and unread mail. Click a row to open the thread.
 - **Gemini**: whether a response is still generating or done, so you can stop watching the tab
 - **NSE**: market status, indices and a small watchlist
 
