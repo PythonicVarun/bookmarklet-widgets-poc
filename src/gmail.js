@@ -21,8 +21,16 @@ const FOLLOW_UP_AFTER_MS = 2 * DAY_MS;
 // real inbox, "last message isn't mine" on in:inbox alone gave 28 hits, almost all notifications.
 const QUERIES = {
     conversations: "in:sent newer_than:30d",
+    inbox: "in:inbox newer_than:30d",
     unread: "in:inbox is:unread",
 };
+
+// Gmail's nudges ("Received 3 days ago. Reply?") come from its own model. They only exist in
+// the inbox list's DOM, so read them off the rows whenever the inbox is on screen.
+const NUDGE_PATTERN = /\b(Received|Sent) [^.]{1,40} ago\. (Reply|Follow up)\?/i;
+const NUDGE_LABELS = { reply: "Gmail: reply?", "follow-up": "Gmail: follow up?" };
+const DISMISSED_KEY = "bmw.gmail.dismissed";
+const DISMISS_RETENTION_MS = 60 * DAY_MS;
 
 // Gmail's newer URL ids: base64 of the thread key ("thread-f:123…"), re-read as a base-40
 // number over a consonants-only alphabet. Legacy hex ids no longer open threads.
@@ -94,15 +102,54 @@ const getTemplate = async ({ manual }) => {
     return template;
 };
 
+// Legacy hex thread id → "reply" | "follow-up". Kept while the widget is open, so a nudge seen
+// once still counts while the user is reading some other view.
+const seenNudges = new Map();
+
+const collectNudges = () => {
+    for (const row of document.querySelectorAll("tr.zA")) {
+        const match = row.innerText.match(NUDGE_PATTERN);
+        const hexId = row.querySelector("[data-legacy-thread-id]")?.getAttribute("data-legacy-thread-id");
+        if (match && hexId) seenNudges.set(hexId, match[2].toLowerCase() === "reply" ? "reply" : "follow-up");
+    }
+};
+
+// Thread key → last message time when it was marked done. A newer message brings it back.
+const readDismissed = () => {
+    const raw = localStorage.getItem(DISMISSED_KEY);
+    if (!raw) return {};
+    try {
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (error) {
+        if (error instanceof SyntaxError) return {};
+        throw error;
+    }
+};
+
+const writeDismissed = (dismissed) => {
+    const cutoff = Date.now() - DISMISS_RETENTION_MS;
+    const kept = Object.fromEntries(Object.entries(dismissed).filter(([, lastAt]) => lastAt > cutoff));
+    localStorage.setItem(DISMISSED_KEY, JSON.stringify(kept));
+};
+
+const dismiss = (thread) => writeDismissed({ ...readDismissed(), [thread.key]: thread.lastAt });
+const isDismissed = (dismissed, thread) => (dismissed[thread.key] ?? -Infinity) >= thread.lastAt;
+const restoreDismissed = () => localStorage.removeItem(DISMISSED_KEY);
+
 // Field positions in the bv response, found by comparing against Gmail's own list view:
 // response[2][i][0] is a thread: [0] subject, [2] last message time (ms), [3] key
-// ("thread-f:…" / "thread-a:…"), [4] messages oldest first. A message: [0] key, where
-// "msg-a:" means I sent it and "msg-f:" means I received it, [1] [_, email, name].
+// ("thread-f:…" / "thread-a:…"), [4] messages oldest first, [13] Gmail's importance score
+// (0–1, median 0.63 for is:important vs 0.18 otherwise), [19] legacy hex id, which matches the
+// inbox rows' data-legacy-thread-id. A message: [0] key, where "msg-a:" means I sent it and
+// "msg-f:" means I received it, [1] [_, email, name].
 const toThread = (raw) => {
     const messages = raw[4] ?? [];
     const last = messages.at(-1) ?? [];
     return {
         key: raw[3],
+        hexId: raw[19],
+        importance: typeof raw[13] === "number" ? raw[13] : 0,
         subject: raw[0] || "(no subject)",
         lastAt: Number(raw[2]),
         lastFromMe: String(last[0]).startsWith("msg-a:"),
@@ -123,18 +170,44 @@ const runSearch = async (template, query) => {
     return parseThreads(await response.text());
 };
 
+// Gmail's nudges first, then Gmail's importance score, then newest.
+const byPriority = (a, b) =>
+    Number(Boolean(b.nudge)) - Number(Boolean(a.nudge)) || b.importance - a.importance || b.lastAt - a.lastAt;
+
+const classify = ({ conversations, inbox, unread }) => {
+    const now = Date.now();
+    const dismissed = readDismissed();
+    const known = new Set(conversations.map((thread) => thread.key));
+    // A "Reply?" nudge can point at a first-contact mail I've never written in.
+    const nudgedFirstContacts = inbox.filter((thread) => !known.has(thread.key) && seenNudges.get(thread.hexId) === "reply");
+    const candidates = [...conversations, ...nudgedFirstContacts].map((thread) => ({
+        ...thread,
+        nudge: seenNudges.get(thread.hexId) ?? null,
+    }));
+    const visible = candidates.filter((thread) => !isDismissed(dismissed, thread));
+    const overdue = (thread) => thread.nudge === "follow-up" || now - thread.lastAt > FOLLOW_UP_AFTER_MS;
+    return {
+        needsReply: visible.filter((thread) => !thread.lastFromMe).sort(byPriority),
+        awaiting: visible.filter((thread) => thread.lastFromMe && overdue(thread)).sort(byPriority),
+        unread,
+        dismissedCount: candidates.length - visible.length,
+    };
+};
+
 const fetchState = async ({ manual }) => {
+    // Before connecting: the connect step flips Gmail to a search view and back, and the inbox
+    // rows aren't rendered again straight away.
+    collectNudges();
     const template = await getTemplate({ manual });
+    // The inbox search is only needed to look up nudged first-contact mails.
+    const needInbox = [...seenNudges.values()].includes("reply");
     try {
-        const [conversations, unread] = await Promise.all(
-            [QUERIES.conversations, QUERIES.unread].map((query) => runSearch(template, query)),
-        );
-        const now = Date.now();
-        return {
-            needsReply: conversations.filter((thread) => !thread.lastFromMe),
-            awaiting: conversations.filter((thread) => thread.lastFromMe && now - thread.lastAt > FOLLOW_UP_AFTER_MS),
-            unread,
-        };
+        const [conversations, unread, inbox] = await Promise.all([
+            runSearch(template, QUERIES.conversations),
+            runSearch(template, QUERIES.unread),
+            needInbox ? runSearch(template, QUERIES.inbox) : [],
+        ]);
+        return classify({ conversations, inbox, unread });
     } catch (error) {
         // A rejected token won't come back to life, so drop it and reconnect next time.
         if (error instanceof HttpError) delete window[TEMPLATE_KEY];
@@ -150,33 +223,87 @@ const formatAge = (timestamp) => {
     return `${Math.round(elapsed / DAY_MS)}d`;
 };
 
-const renderThread = (h, thread, label) =>
+const renderDoneButton = (h, thread, refresh) =>
+    h(
+        "button",
+        {
+            class: "bmw-icon",
+            title: "Done. Hide it until a new message arrives",
+            "aria-label": "Mark done",
+            onclick: (event) => {
+                dismiss(thread);
+                event.currentTarget.closest("li").remove();
+                refresh();
+            },
+        },
+        "✓",
+    );
+
+const renderThread = (h, thread, { labelOf, dismissable, refresh }) =>
     h(
         "li",
-        {},
+        { class: "bmw-item" },
         h(
             "button",
             { class: "bmw-row", title: thread.subject, onclick: () => openThread(thread) },
-            h("span", { class: "bmw-row-main" }, h("strong", {}, label), h("span", { class: "bmw-sub" }, thread.subject)),
+            h(
+                "span",
+                { class: "bmw-row-main" },
+                h("strong", {}, labelOf(thread)),
+                thread.nudge && [" ", h("span", { class: "bmw-badge", "data-tone": "up" }, NUDGE_LABELS[thread.nudge])],
+                h("span", { class: "bmw-sub" }, thread.subject),
+            ),
             h("span", { class: "bmw-num bmw-muted" }, formatAge(thread.lastAt)),
         ),
+        dismissable && renderDoneButton(h, thread, refresh),
     );
 
-const renderSection = (h, title, threads, emptyText, labelOf) =>
+const renderSection = (h, { title, threads, emptyText, ...rowOptions }) =>
     h(
         "section",
         {},
         h("p", { class: "bmw-section-title" }, `${title} · ${threads.length}`),
         threads.length === 0
             ? h("p", { class: "bmw-muted" }, emptyText)
-            : h("ul", { class: "bmw-list" }, threads.map((thread) => renderThread(h, thread, labelOf(thread)))),
+            : h("ul", { class: "bmw-list" }, threads.map((thread) => renderThread(h, thread, rowOptions))),
     );
 
-const render = ({ needsReply, awaiting, unread }, { h }) => [
-    renderSection(h, "Needs your reply", needsReply, "Nobody's waiting on you.", (thread) => thread.lastSender),
-    renderSection(h, "Waiting on them", awaiting, "No replies overdue.", (thread) => `${thread.messageCount} message(s), you sent last`),
-    renderSection(h, "Unread", unread, "Nothing unread.", (thread) => thread.lastSender),
-];
+const renderRestore = (h, count, refresh) =>
+    h(
+        "p",
+        { class: "bmw-muted" },
+        `${count} marked done. `,
+        h("button", { class: "bmw-link", onclick: () => (restoreDismissed(), refresh()) }, "Show them again"),
+    );
+
+const render = ({ needsReply, awaiting, unread, dismissedCount }, { h, refresh }) =>
+    [
+        renderSection(h, {
+            title: "Needs your reply",
+            threads: needsReply,
+            emptyText: "Nobody's waiting on you.",
+            labelOf: (thread) => thread.lastSender,
+            dismissable: true,
+            refresh,
+        }),
+        renderSection(h, {
+            title: "Waiting on them",
+            threads: awaiting,
+            emptyText: "No replies overdue.",
+            labelOf: (thread) => `${thread.messageCount} message(s), you sent last`,
+            dismissable: true,
+            refresh,
+        }),
+        renderSection(h, {
+            title: "Unread",
+            threads: unread,
+            emptyText: "Nothing unread.",
+            labelOf: (thread) => thread.lastSender,
+            dismissable: false,
+            refresh,
+        }),
+        dismissedCount > 0 && renderRestore(h, dismissedCount, refresh),
+    ].filter(Boolean);
 
 const describeError = (error) =>
     error instanceof HttpError
