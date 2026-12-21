@@ -4,7 +4,7 @@ import { createWidget } from "./widget-shell.js";
 // Each site gives its selectors:
 //   responses: every answer in the chat, in order
 //   text:      the answer text inside one response (omit to use the response itself)
-//   stop:      the stop button, present exactly while an answer streams
+//   generating: an element present exactly while an answer streams (often the stop button)
 //   chatPath:  pathname of a saved chat
 //   readTitle: the chat title, or "" when the page has none yet
 
@@ -20,7 +20,7 @@ const readChat = (site) => {
     const responses = document.querySelectorAll(site.responses);
     const last = responses[responses.length - 1];
     const textNode = site.text ? last?.querySelector(site.text) : last;
-    const generating = Boolean(document.querySelector(site.stop));
+    const generating = Boolean(document.querySelector(site.generating));
     return {
         path: location.pathname,
         inChat: site.chatPath.test(location.pathname) || responses.length > 0 || generating,

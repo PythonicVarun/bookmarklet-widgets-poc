@@ -17,7 +17,7 @@ createChatStatusWidget({
     homeUrl: "https://gemini.google.com/app",
     responses: "model-response",
     text: "message-content",
-    stop: 'button[aria-label*="Stop" i]',
+    generating: 'button[aria-label*="Stop" i]',
     chatPath: /^\/app\/[0-9a-f]+/,
     readTitle: () => (TITLE_SUFFIX.test(document.title) ? document.title.replace(TITLE_SUFFIX, "") : ""),
 });

@@ -16,7 +16,7 @@ createChatStatusWidget({
     homeUrl: "https://chatgpt.com/",
     responses: '[data-turn-response="answer"]',
     text: "[data-response-body]",
-    stop: 'button[aria-label*="Stop" i]',
+    generating: 'button[aria-label*="Stop" i]',
     chatPath: /\/c\/[0-9a-f-]+/,
     readTitle: () => (document.title === BARE_TITLE ? "" : document.title),
 });
