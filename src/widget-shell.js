@@ -65,6 +65,12 @@ html, body { height: 100%; margin: 0; }
 button.bmw-row { width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 button.bmw-row:hover { border-color: var(--accent); }
 button.bmw-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.bmw-item { display: flex; align-items: center; gap: 4px; }
+.bmw-item > .bmw-row { flex: 1; min-width: 0; }
+.bmw-link {
+    all: unset; cursor: pointer; font-size: 11px; color: var(--accent); text-decoration: underline;
+}
+.bmw-link:focus-visible { outline: 2px solid var(--accent); }
 .bmw-row-main { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .bmw-sub { display: block; font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
 .bmw-num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
