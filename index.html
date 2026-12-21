@@ -1,388 +1,831 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <script>
-      (function () {
-        if (localStorage.getItem("theme") !== "dark") {
-          document.documentElement.classList.add("light-theme");
-        }
-      })();
-    </script>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Bookmarklet Widgets</title>
-    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <meta name="description" content="Always-on-top status widgets for Gmail, NSE, Gemini, ChatGPT and Claude, installed by dragging a bookmark. No extension, no server." />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-    <style>
-      :root {
-        color-scheme: dark;
-        --bg-primary: #0a0a0f; --bg-secondary: #12121a; --bg-card: #1a1a28; --bg-card-hover: #222235;
-        --bg-glass: rgba(26, 26, 40, 0.72);
-        --text-primary: #e8e8f0; --text-secondary: #9a9ab0; --text-muted: #6a6a80;
-        --accent-primary: #7c5cfc; --accent-secondary: #5c8afc; --accent-tertiary: #fc5c8a;
-        --accent-success: #4cdb8a; --accent-danger: #fc5c5c;
-        --border-color: rgba(124, 92, 252, 0.18); --border-subtle: rgba(255, 255, 255, 0.06);
-        --gradient-hero: linear-gradient(135deg, #7c5cfc 0%, #5c8afc 50%, #fc5c8a 100%);
-        --gradient-card: linear-gradient(135deg, rgba(124, 92, 252, 0.08) 0%, rgba(92, 138, 252, 0.04) 100%);
-        --shadow-card: 0 4px 28px rgba(0, 0, 0, 0.35); --shadow-glow: 0 0 70px rgba(124, 92, 252, 0.12);
-        --font-body: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-        --font-mono: "JetBrains Mono", "Fira Code", monospace;
-      }
-      html.light-theme {
-        color-scheme: light;
-        --bg-primary: #f4f4fb; --bg-secondary: #ebebf5; --bg-card: #ffffff; --bg-card-hover: #f8f8ff;
-        --bg-glass: rgba(255, 255, 255, 0.88);
-        --text-primary: #1a1a2e; --text-secondary: #555570; --text-muted: #888898;
-        --accent-primary: #6a4ce0; --accent-secondary: #4a72e0; --accent-tertiary: #e04a72;
-        --accent-success: #2aaa66; --accent-danger: #d94444;
-        --border-color: rgba(106, 76, 224, 0.2); --border-subtle: rgba(0, 0, 0, 0.06);
-        --gradient-hero: linear-gradient(135deg, #6a4ce0 0%, #4a72e0 50%, #e04a72 100%);
-        --gradient-card: linear-gradient(135deg, rgba(106, 76, 224, 0.06) 0%, rgba(74, 114, 224, 0.03) 100%);
-        --shadow-card: 0 4px 28px rgba(0, 0, 0, 0.08); --shadow-glow: 0 0 70px rgba(106, 76, 224, 0.08);
-      }
-      * { box-sizing: border-box; min-width: 0; }
-      body {
-        margin: 0; background: var(--bg-primary); color: var(--text-primary);
-        font: 16px/1.65 var(--font-body); -webkit-font-smoothing: antialiased; overflow-x: clip;
-      }
-      h1, h2 { line-height: 1.15; letter-spacing: -0.03em; margin: 0 0 14px; }
-      h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); font-weight: 900; }
-      h2 { font-size: clamp(1.6rem, 3vw, 2.1rem); font-weight: 800; }
-      p { margin: 0 0 12px; }
-      a { color: var(--accent-primary); }
-      .gradient-text { background: var(--gradient-hero); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-      html.light-theme .gradient-text { filter: brightness(0.82); }
-      .muted { color: var(--text-secondary); }
+    <head>
+        <script>
+            (function () {
+                if (localStorage.getItem("theme") !== "dark") {
+                    document.documentElement.classList.add("light-theme");
+                }
+            })();
+        </script>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Bookmarklet Widgets</title>
+        <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+        <meta
+            name="description"
+            content="Always-on-top status widgets for Gmail, NSE, Gemini, ChatGPT and Claude, installed by dragging a bookmark. No extension, no server."
+        />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap"
+            rel="stylesheet"
+        />
+        <style>
+            :root {
+                color-scheme: dark;
+                --bg-primary: #0a0a0f;
+                --bg-secondary: #12121a;
+                --bg-card: #1a1a28;
+                --bg-card-hover: #222235;
+                --bg-glass: rgba(26, 26, 40, 0.72);
+                --text-primary: #e8e8f0;
+                --text-secondary: #9a9ab0;
+                --text-muted: #6a6a80;
+                --accent-primary: #7c5cfc;
+                --accent-secondary: #5c8afc;
+                --accent-tertiary: #fc5c8a;
+                --accent-success: #4cdb8a;
+                --accent-danger: #fc5c5c;
+                --border-color: rgba(124, 92, 252, 0.18);
+                --border-subtle: rgba(255, 255, 255, 0.06);
+                --gradient-hero: linear-gradient(
+                    135deg,
+                    #7c5cfc 0%,
+                    #5c8afc 50%,
+                    #fc5c8a 100%
+                );
+                --gradient-card: linear-gradient(
+                    135deg,
+                    rgba(124, 92, 252, 0.08) 0%,
+                    rgba(92, 138, 252, 0.04) 100%
+                );
+                --shadow-card: 0 4px 28px rgba(0, 0, 0, 0.35);
+                --shadow-glow: 0 0 70px rgba(124, 92, 252, 0.12);
+                --font-body:
+                    "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+                --font-mono: "JetBrains Mono", "Fira Code", monospace;
+            }
+            html.light-theme {
+                color-scheme: light;
+                --bg-primary: #f4f4fb;
+                --bg-secondary: #ebebf5;
+                --bg-card: #ffffff;
+                --bg-card-hover: #f8f8ff;
+                --bg-glass: rgba(255, 255, 255, 0.88);
+                --text-primary: #1a1a2e;
+                --text-secondary: #555570;
+                --text-muted: #888898;
+                --accent-primary: #6a4ce0;
+                --accent-secondary: #4a72e0;
+                --accent-tertiary: #e04a72;
+                --accent-success: #2aaa66;
+                --accent-danger: #d94444;
+                --border-color: rgba(106, 76, 224, 0.2);
+                --border-subtle: rgba(0, 0, 0, 0.06);
+                --gradient-hero: linear-gradient(
+                    135deg,
+                    #6a4ce0 0%,
+                    #4a72e0 50%,
+                    #e04a72 100%
+                );
+                --gradient-card: linear-gradient(
+                    135deg,
+                    rgba(106, 76, 224, 0.06) 0%,
+                    rgba(74, 114, 224, 0.03) 100%
+                );
+                --shadow-card: 0 4px 28px rgba(0, 0, 0, 0.08);
+                --shadow-glow: 0 0 70px rgba(106, 76, 224, 0.08);
+            }
+            * {
+                box-sizing: border-box;
+                min-width: 0;
+            }
+            body {
+                margin: 0;
+                background: var(--bg-primary);
+                color: var(--text-primary);
+                font: 16px/1.65 var(--font-body);
+                -webkit-font-smoothing: antialiased;
+                overflow-x: clip;
+            }
+            h1,
+            h2 {
+                line-height: 1.15;
+                letter-spacing: -0.03em;
+                margin: 0 0 14px;
+            }
+            h1 {
+                font-size: clamp(2.2rem, 5vw, 3.6rem);
+                font-weight: 900;
+            }
+            h2 {
+                font-size: clamp(1.6rem, 3vw, 2.1rem);
+                font-weight: 800;
+            }
+            p {
+                margin: 0 0 12px;
+            }
+            a {
+                color: var(--accent-primary);
+            }
+            .gradient-text {
+                background: var(--gradient-hero);
+                -webkit-background-clip: text;
+                background-clip: text;
+                -webkit-text-fill-color: transparent;
+            }
+            html.light-theme .gradient-text {
+                filter: brightness(0.82);
+            }
+            .muted {
+                color: var(--text-secondary);
+            }
 
-      /* Ambient glow */
-      .ambient { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
-      .ambient-blob { position: absolute; border-radius: 50%; filter: blur(100px); opacity: 0.12; }
-      .ambient-blob-1 { width: 600px; height: 600px; background: var(--accent-primary); top: -200px; left: -200px; }
-      .ambient-blob-2 { width: 500px; height: 500px; background: var(--accent-secondary); bottom: -100px; right: -100px; }
-      html.light-theme .ambient-blob { opacity: 0.06; }
+            /* Ambient glow */
+            .ambient {
+                position: fixed;
+                inset: 0;
+                pointer-events: none;
+                z-index: 0;
+                overflow: hidden;
+            }
+            .ambient-blob {
+                position: absolute;
+                border-radius: 50%;
+                filter: blur(100px);
+                opacity: 0.12;
+            }
+            .ambient-blob-1 {
+                width: 600px;
+                height: 600px;
+                background: var(--accent-primary);
+                top: -200px;
+                left: -200px;
+            }
+            .ambient-blob-2 {
+                width: 500px;
+                height: 500px;
+                background: var(--accent-secondary);
+                bottom: -100px;
+                right: -100px;
+            }
+            html.light-theme .ambient-blob {
+                opacity: 0.06;
+            }
 
-      .band { position: relative; z-index: 1; padding: clamp(32px, 5vw, 72px) max(5vw, 16px); }
-      .wrap { max-width: 1080px; margin: 0 auto; }
+            .band {
+                position: relative;
+                z-index: 1;
+                padding: clamp(32px, 5vw, 72px) max(5vw, 16px);
+            }
+            .wrap {
+                max-width: 1080px;
+                margin: 0 auto;
+            }
 
-      .hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: center; }
-      .hero { padding-top: clamp(72px, 9vw, 112px); }
-      .hero-badge {
-        display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px; margin-bottom: 24px;
-        border-radius: 100px; background: var(--gradient-card); border: 1px solid var(--border-color);
-        font-size: 0.8rem; font-weight: 500; color: var(--accent-primary); text-transform: uppercase; letter-spacing: 1.5px;
-      }
-      .hero-badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-success); animation: blink 2s ease-in-out infinite; }
-      @keyframes blink { 50% { opacity: 0; } }
-      .lede { font-size: 1.1rem; color: var(--text-secondary); max-width: 34em; }
-      .steps { margin: 20px 0 0; padding-left: 22px; color: var(--text-secondary); }
-      .steps li { margin-bottom: 6px; }
-      .steps li::marker { font-family: var(--font-mono); color: var(--accent-primary); }
+            .hero .wrap {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                gap: 40px;
+                align-items: center;
+            }
+            .hero {
+                padding-top: clamp(72px, 9vw, 112px);
+            }
+            .hero-badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                padding: 6px 16px;
+                margin-bottom: 24px;
+                border-radius: 100px;
+                background: var(--gradient-card);
+                border: 1px solid var(--border-color);
+                font-size: 0.8rem;
+                font-weight: 500;
+                color: var(--accent-primary);
+                text-transform: uppercase;
+                letter-spacing: 1.5px;
+            }
+            .hero-badge .dot {
+                width: 6px;
+                height: 6px;
+                border-radius: 50%;
+                background: var(--accent-success);
+                animation: blink 2s ease-in-out infinite;
+            }
+            @keyframes blink {
+                50% {
+                    opacity: 0;
+                }
+            }
+            .lede {
+                font-size: 1.1rem;
+                color: var(--text-secondary);
+                max-width: 34em;
+            }
+            .steps {
+                margin: 20px 0 0;
+                padding-left: 22px;
+                color: var(--text-secondary);
+            }
+            .steps li {
+                margin-bottom: 6px;
+            }
+            .steps li::marker {
+                font-family: var(--font-mono);
+                color: var(--accent-primary);
+            }
 
-      /* Static picture of a widget floating over a browser window. */
-      .scene {
-        position: relative; aspect-ratio: 4 / 3; border-radius: 16px; overflow: hidden;
-        background: var(--gradient-card), var(--bg-secondary); border: 1px solid var(--border-subtle); box-shadow: var(--shadow-glow);
-      }
-      .browser { position: absolute; inset: 8% 14% 14% 6%; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 10px; }
-      .browser::before { content: ""; display: block; height: 26px; border-bottom: 1px solid var(--border-subtle); }
-      .browser i { display: block; height: 9px; margin: 14px 16px 0; border-radius: 9px; background: var(--bg-secondary); }
-      .browser i:nth-child(2n) { width: 60%; }
-      .pip {
-        position: absolute; right: 5%; bottom: 7%; width: min(62%, 300px); font-size: 12px;
-        background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 12px; box-shadow: var(--shadow-card);
-      }
-      .pip header { display: flex; align-items: center; gap: 6px; padding: 7px 10px; border-bottom: 1px solid var(--border-subtle); font-weight: 600; }
-      .pip header span:last-child { margin-left: auto; color: var(--text-muted); font: 400 11px var(--font-mono); }
-      .pip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-success); }
-      .pip ul { list-style: none; margin: 0; padding: 8px; display: grid; gap: 5px; }
-      .pip li { display: flex; gap: 8px; align-items: baseline; padding: 5px 7px; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 8px; font-family: var(--font-mono); }
-      .pip li b { flex: 1; font: 600 12px var(--font-body); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-      .pip small { display: block; padding: 2px 8px 0; color: var(--text-muted); font-size: 10px; }
-      .up { color: var(--accent-success); }
-      .down { color: var(--accent-danger); }
+            /* Static picture of a widget floating over a browser window. */
+            .scene {
+                position: relative;
+                aspect-ratio: 4 / 3;
+                border-radius: 16px;
+                overflow: hidden;
+                background: var(--gradient-card), var(--bg-secondary);
+                border: 1px solid var(--border-subtle);
+                box-shadow: var(--shadow-glow);
+            }
+            .browser {
+                position: absolute;
+                inset: 8% 14% 14% 6%;
+                background: var(--bg-card);
+                border: 1px solid var(--border-subtle);
+                border-radius: 10px;
+            }
+            .browser::before {
+                content: "";
+                display: block;
+                height: 26px;
+                border-bottom: 1px solid var(--border-subtle);
+            }
+            .browser i {
+                display: block;
+                height: 9px;
+                margin: 14px 16px 0;
+                border-radius: 9px;
+                background: var(--bg-secondary);
+            }
+            .browser i:nth-child(2n) {
+                width: 60%;
+            }
+            .pip {
+                position: absolute;
+                right: 5%;
+                bottom: 7%;
+                width: min(62%, 300px);
+                font-size: 12px;
+                background: var(--bg-primary);
+                border: 1px solid var(--border-color);
+                border-radius: 12px;
+                box-shadow: var(--shadow-card);
+            }
+            .pip header {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                padding: 7px 10px;
+                border-bottom: 1px solid var(--border-subtle);
+                font-weight: 600;
+            }
+            .pip header span:last-child {
+                margin-left: auto;
+                color: var(--text-muted);
+                font: 400 11px var(--font-mono);
+            }
+            .pip .dot {
+                width: 7px;
+                height: 7px;
+                border-radius: 50%;
+                background: var(--accent-success);
+            }
+            .pip ul {
+                list-style: none;
+                margin: 0;
+                padding: 8px;
+                display: grid;
+                gap: 5px;
+            }
+            .pip li {
+                display: flex;
+                gap: 8px;
+                align-items: baseline;
+                padding: 5px 7px;
+                background: var(--bg-card);
+                border: 1px solid var(--border-subtle);
+                border-radius: 8px;
+                font-family: var(--font-mono);
+            }
+            .pip li b {
+                flex: 1;
+                font: 600 12px var(--font-body);
+                overflow: hidden;
+                white-space: nowrap;
+                text-overflow: ellipsis;
+            }
+            .pip small {
+                display: block;
+                padding: 2px 8px 0;
+                color: var(--text-muted);
+                font-size: 10px;
+            }
+            .up {
+                color: var(--accent-success);
+            }
+            .down {
+                color: var(--accent-danger);
+            }
 
-      .cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; }
-      .card {
-        padding: 22px; border-radius: 16px; background: var(--gradient-card), var(--bg-card);
-        border: 1px solid var(--border-subtle); box-shadow: var(--shadow-card); transition: border-color 0.2s, transform 0.2s;
-      }
-      .card:hover { border-color: var(--border-color); transform: translateY(-2px); }
-      .card p { margin: 14px 0 0; color: var(--text-secondary); font-size: 15px; }
-      .bookmarklet {
-        display: inline-block; padding: 10px 18px; border-radius: 100px; text-decoration: none; font-weight: 600;
-        color: var(--accent-primary); background: var(--gradient-card); border: 1px solid var(--border-color); cursor: grab;
-      }
-      .bookmarklet:hover { box-shadow: var(--shadow-glow); }
-      .bookmarklet:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+            .cards {
+                list-style: none;
+                margin: 24px 0 0;
+                padding: 0;
+                display: grid;
+                grid-template-columns: repeat(
+                    auto-fill,
+                    minmax(min(100%, 300px), 1fr)
+                );
+                gap: 16px;
+            }
+            .card {
+                padding: 22px;
+                border-radius: 16px;
+                background: var(--gradient-card), var(--bg-card);
+                border: 1px solid var(--border-subtle);
+                box-shadow: var(--shadow-card);
+                transition:
+                    border-color 0.2s,
+                    transform 0.2s;
+            }
+            .card:hover {
+                border-color: var(--border-color);
+                transform: translateY(-2px);
+            }
+            .card p {
+                margin: 14px 0 0;
+                color: var(--text-secondary);
+                font-size: 15px;
+            }
+            .bookmarklet {
+                display: inline-block;
+                padding: 10px 18px;
+                border-radius: 100px;
+                text-decoration: none;
+                font-weight: 600;
+                color: var(--accent-primary);
+                background: var(--gradient-card);
+                border: 1px solid var(--border-color);
+                cursor: grab;
+            }
+            .bookmarklet:hover {
+                box-shadow: var(--shadow-glow);
+            }
+            .bookmarklet:focus-visible {
+                outline: 2px solid var(--accent-primary);
+                outline-offset: 2px;
+            }
 
-      .limits { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 14px 32px; margin: 22px 0 0; padding: 0; list-style: none; color: var(--text-secondary); }
-      .limits li { padding-left: 16px; border-left: 2px solid var(--border-color); }
-      .limits b { display: block; color: var(--text-primary); }
-      footer { border-top: 1px solid var(--border-subtle); font-size: 14px; }
-      footer .wrap { font-family: var(--font-mono); font-size: 0.8rem; }
+            .limits {
+                display: grid;
+                grid-template-columns: repeat(
+                    auto-fill,
+                    minmax(min(100%, 320px), 1fr)
+                );
+                gap: 14px 32px;
+                margin: 22px 0 0;
+                padding: 0;
+                list-style: none;
+                color: var(--text-secondary);
+            }
+            .limits li {
+                padding-left: 16px;
+                border-left: 2px solid var(--border-color);
+            }
+            .limits b {
+                display: block;
+                color: var(--text-primary);
+            }
+            footer {
+                border-top: 1px solid var(--border-subtle);
+                font-size: 14px;
+            }
+            footer .wrap {
+                font-family: var(--font-mono);
+                font-size: 0.8rem;
+            }
 
-      @media (max-width: 760px) {
-        .hero .wrap { grid-template-columns: minmax(0, 1fr); }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .hero-badge .dot { animation: none; }
-        .card { transition: none; }
-      }
+            @media (max-width: 760px) {
+                .hero .wrap {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+            }
+            @media (prefers-reduced-motion: reduce) {
+                .hero-badge .dot {
+                    animation: none;
+                }
+                .card {
+                    transition: none;
+                }
+            }
 
-      /* Theme toggle, same glass button as the experiment reports. */
-      .theme-toggle-btn {
-        position: fixed; top: 20px; right: max(20px, env(safe-area-inset-right, 0px)); z-index: 1000;
-        display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0;
-        border-radius: 50%; border: 1px solid var(--border-color); background: var(--bg-glass);
-        backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-        cursor: pointer; font-size: 20px; overflow: hidden; transition: transform 0.3s ease, box-shadow 0.3s ease;
-      }
-      .theme-toggle-btn:hover { transform: scale(1.1); box-shadow: var(--shadow-glow); }
-      .theme-toggle-btn:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
-      .theme-toggle-btn span {
-        position: absolute;
-        transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1);
-      }
-      .sun-icon { opacity: 0; transform: rotate(90deg) scale(0); }
-      .moon-icon { opacity: 1; transform: rotate(0) scale(1); }
-      .light-theme .sun-icon { opacity: 1; transform: rotate(0) scale(1); }
-      .light-theme .moon-icon { opacity: 0; transform: rotate(-90deg) scale(0); }
-      @media (prefers-reduced-motion: reduce) { .theme-toggle-btn, .theme-toggle-btn span { transition: none; } }
+            /* Theme toggle, same glass button as the experiment reports. */
+            .theme-toggle-btn {
+                position: fixed;
+                top: 20px;
+                right: max(20px, env(safe-area-inset-right, 0px));
+                z-index: 1000;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 48px;
+                height: 48px;
+                padding: 0;
+                border-radius: 50%;
+                border: 1px solid var(--border-color);
+                background: var(--bg-glass);
+                backdrop-filter: blur(12px);
+                -webkit-backdrop-filter: blur(12px);
+                cursor: pointer;
+                font-size: 20px;
+                overflow: hidden;
+                transition:
+                    transform 0.3s ease,
+                    box-shadow 0.3s ease;
+            }
+            .theme-toggle-btn:hover {
+                transform: scale(1.1);
+                box-shadow: var(--shadow-glow);
+            }
+            .theme-toggle-btn:focus-visible {
+                outline: 2px solid var(--accent-primary);
+                outline-offset: 2px;
+            }
+            .theme-toggle-btn span {
+                position: absolute;
+                transition:
+                    transform 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+                    opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            }
+            .sun-icon {
+                opacity: 0;
+                transform: rotate(90deg) scale(0);
+            }
+            .moon-icon {
+                opacity: 1;
+                transform: rotate(0) scale(1);
+            }
+            .light-theme .sun-icon {
+                opacity: 1;
+                transform: rotate(0) scale(1);
+            }
+            .light-theme .moon-icon {
+                opacity: 0;
+                transform: rotate(-90deg) scale(0);
+            }
+            @media (prefers-reduced-motion: reduce) {
+                .theme-toggle-btn,
+                .theme-toggle-btn span {
+                    transition: none;
+                }
+            }
 
-      /* Browsers without View Transitions get a plain colour fade instead of the reveal. */
-      @supports not (view-transition-name: root) {
-        body, .card, .scene, .browser, .pip, .bookmarklet, .theme-toggle-btn {
-          transition: background-color 0.4s ease, border-color 0.4s ease, color 0.4s ease;
-        }
-      }
+            /* Browsers without View Transitions get a plain colour fade instead of the reveal. */
+            @supports not (view-transition-name: root) {
+                body,
+                .card,
+                .scene,
+                .browser,
+                .pip,
+                .bookmarklet,
+                .theme-toggle-btn {
+                    transition:
+                        background-color 0.4s ease,
+                        border-color 0.4s ease,
+                        color 0.4s ease;
+                }
+            }
 
-      /* Circular reveal. The outgoing theme stays put underneath. */
-      ::view-transition-group(theme-out) { animation: none; z-index: 1; }
-      ::view-transition-old(theme-out) { animation: none; mix-blend-mode: normal; }
-      /* The incoming theme sits in a circular window that scales up from the click. */
-      ::view-transition-group(theme-in) {
-        z-index: 2;
-        left: calc(var(--reveal-x) - var(--reveal-radius));
-        top: calc(var(--reveal-y) - var(--reveal-radius));
-        width: calc(var(--reveal-radius) * 2);
-        height: calc(var(--reveal-radius) * 2);
-        border-radius: 50%;
-        overflow: hidden;
-        transform-origin: 50% 50%;
-        will-change: transform;
-        animation: theme-reveal-window 650ms linear both;
-      }
-      /* The page inside is counter-scaled about the click point, so it stays 1:1 and still. */
-      ::view-transition-new(theme-in) {
-        position: absolute;
-        left: calc(var(--reveal-radius) - var(--reveal-x));
-        top: calc(var(--reveal-radius) - var(--reveal-y));
-        width: var(--reveal-viewport-width);
-        height: var(--reveal-viewport-height);
-        transform-origin: var(--reveal-x) var(--reveal-y);
-        mix-blend-mode: normal;
-        will-change: transform;
-        animation: theme-reveal-content 650ms linear both;
-      }
-    </style>
-  </head>
-  <body>
-    <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle theme" onclick="toggleTheme(event)">
-      <span class="sun-icon" aria-hidden="true">☀️</span>
-      <span class="moon-icon" aria-hidden="true">🌙</span>
-    </button>
-    <div class="ambient" aria-hidden="true">
-      <div class="ambient-blob ambient-blob-1"></div>
-      <div class="ambient-blob ambient-blob-2"></div>
-    </div>
-    <section class="band hero">
-      <div class="wrap">
-        <div>
-          <div class="hero-badge"><span class="dot"></span>Experiment · Bookmarklets</div>
-          <h1>Live status that <span class="gradient-text">stays on top</span></h1>
-          <p class="lede">One bookmark click pops a small window out of Gmail, NSE, Gemini, ChatGPT or Claude. It floats above every tab and app and keeps updating, so you stop switching back to check.</p>
-          <p class="muted">No extension, no server, no sign-in. Each widget reads from the site you're already logged into, inside your own browser.</p>
-          <ol class="steps">
-            <li>Drag a button below to your bookmarks bar.</li>
-            <li>Open the matching site and click the bookmark.</li>
-            <li>Click it again, or ✕, to close the widget.</li>
-          </ol>
+            /* Circular reveal. The outgoing theme stays put underneath. */
+            ::view-transition-group(theme-out) {
+                animation: none;
+                z-index: 1;
+            }
+            ::view-transition-old(theme-out) {
+                animation: none;
+                mix-blend-mode: normal;
+            }
+            /* The incoming theme sits in a circular window that scales up from the click. */
+            ::view-transition-group(theme-in) {
+                z-index: 2;
+                left: calc(var(--reveal-x) - var(--reveal-radius));
+                top: calc(var(--reveal-y) - var(--reveal-radius));
+                width: calc(var(--reveal-radius) * 2);
+                height: calc(var(--reveal-radius) * 2);
+                border-radius: 50%;
+                overflow: hidden;
+                transform-origin: 50% 50%;
+                will-change: transform;
+                animation: theme-reveal-window 650ms linear both;
+            }
+            /* The page inside is counter-scaled about the click point, so it stays 1:1 and still. */
+            ::view-transition-new(theme-in) {
+                position: absolute;
+                left: calc(var(--reveal-radius) - var(--reveal-x));
+                top: calc(var(--reveal-radius) - var(--reveal-y));
+                width: var(--reveal-viewport-width);
+                height: var(--reveal-viewport-height);
+                transform-origin: var(--reveal-x) var(--reveal-y);
+                mix-blend-mode: normal;
+                will-change: transform;
+                animation: theme-reveal-content 650ms linear both;
+            }
+        </style>
+    </head>
+    <body>
+        <button
+            id="theme-toggle"
+            class="theme-toggle-btn"
+            aria-label="Toggle theme"
+            onclick="toggleTheme(event)"
+        >
+            <span class="sun-icon" aria-hidden="true">☀️</span>
+            <span class="moon-icon" aria-hidden="true">🌙</span>
+        </button>
+        <div class="ambient" aria-hidden="true">
+            <div class="ambient-blob ambient-blob-1"></div>
+            <div class="ambient-blob ambient-blob-2"></div>
         </div>
-        <div class="scene" role="img" aria-label="A small NSE watchlist window floating over a browser window">
-          <div class="browser"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-          <div class="pip" aria-hidden="true">
-            <header><span class="dot"></span><span>NSE · watchlist</span><span>15:42:10</span></header>
-            <small>Example prices</small>
-            <ul>
-              <li><b>NIFTY 50</b><span>25,562.55</span><span class="down">−0.65%</span></li>
-              <li><b>NIFTY IT</b><span>32,741.80</span><span class="up">+0.15%</span></li>
-              <li><b>INFY</b><span>1,115.00</span><span class="up">+1.47%</span></li>
-              <li><b>RELIANCE</b><span>1,235.50</span><span class="down">−0.84%</span></li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </section>
+        <section class="band hero">
+            <div class="wrap">
+                <div>
+                    <div class="hero-badge">
+                        <span class="dot"></span>Experiment · Bookmarklets
+                    </div>
+                    <h1>
+                        Live status that
+                        <span class="gradient-text">stays on top</span>
+                    </h1>
+                    <p class="lede">
+                        One bookmark click pops a small window out of Gmail,
+                        NSE, Gemini, ChatGPT or Claude. It floats above every
+                        tab and app and keeps updating, so you stop switching
+                        back to check.
+                    </p>
+                    <p class="muted">
+                        No extension, no server, no sign-in. Each widget reads
+                        from the site you're already logged into, inside your
+                        own browser.
+                    </p>
+                    <ol class="steps">
+                        <li>Drag a button below to your bookmarks bar.</li>
+                        <li>Open the matching site and click the bookmark.</li>
+                        <li>Click it again, or ✕, to close the widget.</li>
+                    </ol>
+                </div>
+                <div
+                    class="scene"
+                    role="img"
+                    aria-label="A small NSE watchlist window floating over a browser window"
+                >
+                    <div class="browser">
+                        <i></i><i></i><i></i><i></i><i></i><i></i>
+                    </div>
+                    <div class="pip" aria-hidden="true">
+                        <header>
+                            <span class="dot"></span><span>NSE · watchlist</span
+                            ><span>15:42:10</span>
+                        </header>
+                        <small>Example prices</small>
+                        <ul>
+                            <li>
+                                <b>NIFTY 50</b><span>25,562.55</span
+                                ><span class="down">−0.65%</span>
+                            </li>
+                            <li>
+                                <b>NIFTY IT</b><span>32,741.80</span
+                                ><span class="up">+0.15%</span>
+                            </li>
+                            <li>
+                                <b>INFY</b><span>1,115.00</span
+                                ><span class="up">+1.47%</span>
+                            </li>
+                            <li>
+                                <b>RELIANCE</b><span>1,235.50</span
+                                ><span class="down">−0.84%</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
 
-    <section class="band">
-      <div class="wrap">
-        <h2>Widgets</h2>
-        <p class="muted">Drag the button, not the text. Each one only runs on its own site.</p>
-        <ul class="cards">
-      <!-- bookmarklets:start -->
-      <li class="card"><a class="bookmarklet" href="javascript:%28%28%29%3D%3E%7Bvar%20%24%3D%22__bookmarkletWidgets%22%3Bvar%20k%3D%7Bwidth%3A340%2Cheight%3A440%7D%2CF%3D%60%0Ahtml%2C%20body%20%7B%20height%3A%20100%25%3B%20margin%3A%200%3B%20%7D%0A.bmw%20%7B%0A%20%20%20%20--bg%3A%20%230a0a0f%3B%20--surface%3A%20%231a1a28%3B%20--border%3A%20%232a2a3d%3B%20--text%3A%20%23e8e8f0%3B%20--muted%3A%20%239a9ab0%3B%0A%20%20%20%20--accent%3A%20%237c5cfc%3B%20--up%3A%20%234cdb8a%3B%20--down%3A%20%23fc5c5c%3B%0A%20%20%20%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%20height%3A%20100%25%3B%20box-sizing%3A%20border-box%3B%0A%20%20%20%20background%3A%20var%28--bg%29%3B%20color%3A%20var%28--text%29%3B%0A%20%20%20%20font%3A%2013px%2F1.4%20Inter%2C%20system-ui%2C%20-apple-system%2C%20%22Segoe%20UI%22%2C%20Roboto%2C%20sans-serif%3B%0A%7D%0A%40media%20%28prefers-color-scheme%3A%20light%29%20%7B%0A%20%20%20%20.bmw%20%7B%0A%20%20%20%20%20%20%20%20--bg%3A%20%23f4f4fb%3B%20--surface%3A%20%23ffffff%3B%20--border%3A%20%23e2e2ef%3B%20--text%3A%20%231a1a2e%3B%20--muted%3A%20%23555570%3B%0A%20%20%20%20%20%20%20%20--accent%3A%20%236a4ce0%3B%20--up%3A%20%232aaa66%3B%20--down%3A%20%23d94444%3B%0A%20%20%20%20%7D%0A%7D%0A.bmw%20%2A%2C%20.bmw%20%2A%3A%3Abefore%2C%20.bmw%20%2A%3A%3Aafter%20%7B%20box-sizing%3A%20inherit%3B%20%7D%0A.bmw-header%20%7B%0A%20%20%20%20display%3A%20flex%3B%20align-items%3A%20center%3B%20gap%3A%208px%3B%20padding%3A%208px%2010px%3B%0A%20%20%20%20background%3A%20var%28--surface%29%3B%20border-bottom%3A%201px%20solid%20var%28--border%29%3B%0A%7D%0A.bmw-title%20%7B%20flex%3A%201%3B%20font-weight%3A%20600%3B%20white-space%3A%20nowrap%3B%20overflow%3A%20hidden%3B%20text-overflow%3A%20ellipsis%3B%20%7D%0A.bmw-updated%20%7B%20color%3A%20var%28--muted%29%3B%20font-size%3A%2011px%3B%20font-variant-numeric%3A%20tabular-nums%3B%20%7D%0A.bmw-dot%20%7B%20flex%3A%20none%3B%20width%3A%208px%3B%20height%3A%208px%3B%20border-radius%3A%2050%25%3B%20background%3A%20var%28--muted%29%3B%20%7D%0A.bmw-dot%5Bdata-state%3D%22ok%22%5D%20%7B%20background%3A%20var%28--up%29%3B%20%7D%0A.bmw-dot%5Bdata-state%3D%22error%22%5D%20%7B%20background%3A%20var%28--down%29%3B%20%7D%0A.bmw-dot%5Bdata-state%3D%22loading%22%5D%20%7B%20background%3A%20var%28--accent%29%3B%20animation%3A%20bmw-pulse%201s%20ease-in-out%20infinite%3B%20%7D%0A%40keyframes%20bmw-pulse%20%7B%2050%25%20%7B%20opacity%3A%200.3%3B%20%7D%20%7D%0A%40media%20%28prefers-reduced-motion%3A%20reduce%29%20%7B%20.bmw-dot%20%7B%20animation%3A%20none%20%21important%3B%20%7D%20%7D%0A.bmw-icon%20%7B%0A%20%20%20%20all%3A%20unset%3B%20cursor%3A%20pointer%3B%20display%3A%20grid%3B%20place-items%3A%20center%3B%0A%20%20%20%20width%3A%2022px%3B%20height%3A%2022px%3B%20border-radius%3A%206px%3B%20color%3A%20var%28--muted%29%3B%0A%7D%0A.bmw-icon%3Ahover%20%7B%20background%3A%20var%28--border%29%3B%20color%3A%20var%28--text%29%3B%20%7D%0A.bmw-icon%3Afocus-visible%20%7B%20outline%3A%202px%20solid%20var%28--accent%29%3B%20%7D%0A.bmw-error%20%7B%0A%20%20%20%20margin%3A%200%3B%20padding%3A%208px%2010px%3B%20font-size%3A%2012px%3B%20color%3A%20var%28--down%29%3B%0A%20%20%20%20background%3A%20color-mix%28in%20srgb%2C%20var%28--down%29%2014%25%2C%20transparent%29%3B%20border-bottom%3A%201px%20solid%20var%28--border%29%3B%0A%7D%0A.bmw-error%5Bhidden%5D%20%7B%20display%3A%20none%3B%20%7D%0A.bmw-body%20%7B%20flex%3A%201%3B%20overflow%3A%20auto%3B%20padding%3A%2010px%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%20gap%3A%2012px%3B%20%7D%0A.bmw-footer%20%7B%20padding%3A%208px%2010px%3B%20border-top%3A%201px%20solid%20var%28--border%29%3B%20background%3A%20var%28--surface%29%3B%20%7D%0A.bmw-footer%3Aempty%20%7B%20display%3A%20none%3B%20%7D%0A%0A%2F%2A%20Building%20blocks%20for%20the%20site%20renderers.%20%2A%2F%0A.bmw-section-title%20%7B%0A%20%20%20%20margin%3A%200%200%204px%3B%20font-size%3A%2011px%3B%20font-weight%3A%20600%3B%20letter-spacing%3A%200.06em%3B%0A%20%20%20%20text-transform%3A%20uppercase%3B%20color%3A%20var%28--muted%29%3B%0A%7D%0A.bmw-list%20%7B%20list-style%3A%20none%3B%20margin%3A%200%3B%20padding%3A%200%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%20gap%3A%204px%3B%20%7D%0A.bmw-row%20%7B%0A%20%20%20%20display%3A%20flex%3B%20align-items%3A%20baseline%3B%20gap%3A%208px%3B%20padding%3A%206px%208px%3B%0A%20%20%20%20background%3A%20var%28--surface%29%3B%20border%3A%201px%20solid%20var%28--border%29%3B%20border-radius%3A%208px%3B%0A%7D%0Abutton.bmw-row%20%7B%20width%3A%20100%25%3B%20font%3A%20inherit%3B%20color%3A%20inherit%3B%20text-align%3A%20left%3B%20cursor%3A%20pointer%3B%20%7D%0Abutton.bmw-row%3Ahover%20%7B%20border-color%3A%20var%28--accent%29%3B%20%7D%0Abutton.bmw-row%3Afocus-visible%20%7B%20outline%3A%202px%20solid%20var%28--accent%29%3B%20outline-offset%3A%201px%3B%20%7D%0A.bmw-item%20%7B%20display%3A%20flex%3B%20align-items%3A%20center%3B%20gap%3A%204px%3B%20%7D%0A.bmw-item%20%3E%20.bmw-row%20%7B%20flex%3A%201%3B%20min-width%3A%200%3B%20%7D%0A.bmw-link%20%7B%0A%20%20%20%20all%3A%20unset%3B%20cursor%3A%20pointer%3B%20font-size%3A%2011px%3B%20color%3A%20var%28--accent%29%3B%20text-decoration%3A%20underline%3B%0A%7D%0A.bmw-link%3Afocus-visible%20%7B%20outline%3A%202px%20solid%20var%28--accent%29%3B%20%7D%0A.bmw-row-main%20%7B%20flex%3A%201%3B%20min-width%3A%200%3B%20overflow%3A%20hidden%3B%20white-space%3A%20nowrap%3B%20text-overflow%3A%20ellipsis%3B%20%7D%0A.bmw-sub%20%7B%20display%3A%20block%3B%20font-size%3A%2011px%3B%20color%3A%20var%28--muted%29%3B%20overflow%3A%20hidden%3B%20text-overflow%3A%20ellipsis%3B%20%7D%0A.bmw-num%20%7B%20font-variant-numeric%3A%20tabular-nums%3B%20text-align%3A%20right%3B%20white-space%3A%20nowrap%3B%20%7D%0A.bmw-up%20%7B%20color%3A%20var%28--up%29%3B%20%7D%0A.bmw-down%20%7B%20color%3A%20var%28--down%29%3B%20%7D%0A.bmw-muted%20%7B%20color%3A%20var%28--muted%29%3B%20%7D%0A.bmw-badge%20%7B%0A%20%20%20%20display%3A%20inline-block%3B%20padding%3A%201px%208px%3B%20font-size%3A%2011px%3B%20border-radius%3A%20999px%3B%0A%20%20%20%20border%3A%201px%20solid%20var%28--border%29%3B%20color%3A%20var%28--muted%29%3B%0A%7D%0A.bmw-badge%5Bdata-tone%3D%22up%22%5D%20%7B%20color%3A%20var%28--up%29%3B%20border-color%3A%20currentColor%3B%20%7D%0A.bmw-badge%5Bdata-tone%3D%22down%22%5D%20%7B%20color%3A%20var%28--down%29%3B%20border-color%3A%20currentColor%3B%20%7D%0A.bmw-badge%5Bdata-tone%3D%22accent%22%5D%20%7B%20color%3A%20var%28--accent%29%3B%20border-color%3A%20currentColor%3B%20%7D%0A.bmw-attention%20%7B%20animation%3A%20bmw-flash%200.8s%20ease-in-out%204%3B%20%7D%0A%40keyframes%20bmw-flash%20%7B%2050%25%20%7B%20background%3A%20color-mix%28in%20srgb%2C%20var%28--up%29%2025%25%2C%20var%28--surface%29%29%3B%20%7D%20%7D%0A%40media%20%28prefers-reduced-motion%3A%20reduce%29%20%7B%20.bmw-attention%20%7B%20animation%3A%20none%3B%20%7D%20%7D%0A.bmw-clamp%20%7B%20display%3A%20-webkit-box%3B%20-webkit-line-clamp%3A%204%3B%20-webkit-box-orient%3A%20vertical%3B%20overflow%3A%20hidden%3B%20margin%3A%200%3B%20%7D%0A.bmw-form%20%7B%20display%3A%20flex%3B%20gap%3A%206px%3B%20%7D%0A.bmw-input%20%7B%0A%20%20%20%20flex%3A%201%3B%20min-width%3A%200%3B%20padding%3A%204px%208px%3B%20font%3A%20inherit%3B%20color%3A%20var%28--text%29%3B%0A%20%20%20%20background%3A%20var%28--bg%29%3B%20border%3A%201px%20solid%20var%28--border%29%3B%20border-radius%3A%206px%3B%0A%7D%0A.bmw-input%3Afocus%20%7B%20outline%3A%202px%20solid%20var%28--accent%29%3B%20outline-offset%3A%20-1px%3B%20%7D%0A.bmw-button%20%7B%0A%20%20%20%20padding%3A%204px%2010px%3B%20font%3A%20inherit%3B%20font-weight%3A%20500%3B%20cursor%3A%20pointer%3B%0A%20%20%20%20color%3A%20%23fff%3B%20background%3A%20var%28--accent%29%3B%20border%3A%200%3B%20border-radius%3A%206px%3B%0A%7D%0A%60%2Cu%3Dclass%20extends%20Error%7Bconstructor%28t%29%7Bsuper%28%60HTTP%20%24%7Bt.status%7D%20from%20%24%7Bnew%20URL%28t.url%29.pathname%7D%60%29%2Cthis.name%3D%22HttpError%22%2Cthis.status%3Dt.status%7D%7D%2CN%3Dasync%28e%2Ct%29%3D%3E%7Blet%20o%3Dawait%20fetch%28e%2Ct%29%3Bif%28%21o.ok%29throw%20new%20u%28o%29%3Breturn%20o%7D%2CU%3De%3D%3E%28t%2Co%3D%7B%7D%2C...n%29%3D%3E%7Blet%20r%3De.createElement%28t%29%3Bfor%28let%5Ba%2Cc%5Dof%20Object.entries%28o%3F%3F%7B%7D%29%29c%3D%3Dnull%7C%7Cc%3D%3D%3D%211%7C%7C%28a.startsWith%28%22on%22%29%3Fr.addEventListener%28a.slice%282%29.toLowerCase%28%29%2Cc%29%3Aa%3D%3D%3D%22class%22%3Fr.className%3Dc%3Ar.setAttribute%28a%2Cc%3D%3D%3D%210%3F%22%22%3AString%28c%29%29%29%3Blet%20s%3Dn.flat%281%2F0%29.filter%28a%3D%3Ea%21%3Dnull%26%26a%21%3D%3D%211%29%3Breturn%20r.append%28...s.map%28a%3D%3Etypeof%20a%3D%3D%22object%22%3Fa%3AString%28a%29%29%29%2Cr%7D%2CI%3D%28e%2Ct%29%3D%3E%7Blet%20o%3Dnew%20t.CSSStyleSheet%3Bo.replaceSync%28F%29%2Ce.adoptedStyleSheets%3D%5Bo%5D%7D%2Cq%3Dasync%20e%3D%3E%7Blet%20t%3Dawait%20window.documentPictureInPicture.requestWindow%28k%29%3Breturn%20t.document.title%3De%2CI%28t.document%2Ct%29%2C%7Bmode%3A%22pip%22%2Cdoc%3At.document%2Cmount%3At.document.body%2Cclose%3A%28%29%3D%3Et.close%28%29%2ConClosed%3Ao%3D%3Et.addEventListener%28%22pagehide%22%2Co%2C%7Bonce%3A%210%7D%29%7D%7D%2CH%3D%28%29%3D%3E%7Blet%20e%3Ddocument.createElement%28%22div%22%29%3BObject.assign%28e.style%2C%7Bposition%3A%22fixed%22%2Cright%3A%2216px%22%2Cbottom%3A%2216px%22%2Cwidth%3A%60%24%7Bk.width%7Dpx%60%2Cheight%3A%60%24%7Bk.height%7Dpx%60%2CzIndex%3A%222147483647%22%2CborderRadius%3A%2212px%22%2Coverflow%3A%22hidden%22%2CboxShadow%3A%220%2012px%2040px%20rgba%280%2C%200%2C%200%2C%200.35%29%22%7D%29%3Blet%20t%3De.attachShadow%28%7Bmode%3A%22open%22%7D%29%3BI%28t%2Cwindow%29%3Blet%20o%3Ddocument.createElement%28%22div%22%29%3Bt.append%28o%29%2Cdocument.documentElement.append%28e%29%3Blet%20n%3D%5B%5D%3Breturn%7Bmode%3A%22panel%22%2Cdoc%3Adocument%2Cmount%3Ao%2Cclose%3A%28%29%3D%3E%7Be.remove%28%29%2Cn.forEach%28r%3D%3Er%28%29%29%7D%2ConClosed%3Ar%3D%3En.push%28r%29%7D%7D%2CB%3Dasync%20e%3D%3E%7Bif%28%22documentPictureInPicture%22in%20window%29try%7Breturn%20await%20q%28e%29%7Dcatch%28t%29%7Bconsole.warn%28%22%5Bbookmarklet-widget%5D%20Picture-in-Picture%20refused%2C%20using%20an%20in-page%20panel%22%2Ct%29%7Dreturn%20H%28%29%7D%2CG%3De%3D%3Ee.toLocaleTimeString%28%5B%5D%2C%7Bhour%3A%222-digit%22%2Cminute%3A%222-digit%22%2Csecond%3A%222-digit%22%7D%29%2CO%3Dasync%20e%3D%3E%7Blet%20t%3Dwindow%5B%24%5D%3F%3F%3D%7B%7D%3Bif%28t%5Be.id%5D%29%7Bt%5Be.id%5D.close%28%29%3Breturn%7Dif%28%21e.host.test%28location.hostname%29%29%7Bwindow.alert%28%60This%20widget%20runs%20on%20%24%7Be.homeUrl%7D%0AOpen%20it%20there%2C%20then%20click%20the%20bookmark%20again.%60%29%3Breturn%7Dlet%20o%3Dawait%20B%28e.title%29%3Bt%5Be.id%5D%3Do%3Blet%20n%3DU%28o.doc%29%2Cr%3Dn%28%22span%22%2C%7Bclass%3A%22bmw-dot%22%2C%22data-state%22%3A%22loading%22%7D%29%2Cs%3Dn%28%22span%22%2C%7Bclass%3A%22bmw-updated%22%7D%2C%22loading%E2%80%A6%22%29%2Ca%3Dn%28%22p%22%2C%7Bclass%3A%22bmw-error%22%2Crole%3A%22alert%22%2Chidden%3A%210%7D%29%2Cc%3Dn%28%22main%22%2C%7Bclass%3A%22bmw-body%22%2C%22aria-live%22%3A%22polite%22%7D%29%2Cd%3Dn%28%22footer%22%2C%7Bclass%3A%22bmw-footer%22%7D%29%2Cp%3D0%2Ci%3D0%2Cx%3D%211%2Cy%3D%211%2Cw%3D%211%2CD%3D%28%29%3D%3E%7Blet%20v%3DMath.min%28e.intervalMs%2A2%2A%2Ai%2C3e5%29%3Bp%3DsetTimeout%28%28%29%3D%3El%28%7Bmanual%3A%211%7D%29%2Cv%29%7D%2Cl%3Dasync%28%7Bmanual%3Av%3D%210%7D%3D%7B%7D%29%3D%3E%7Bif%28clearTimeout%28p%29%2C%21w%29%7Bif%28x%29%7By%3D%210%3Breturn%7Dx%3D%210%2Cr.dataset.state%3D%22loading%22%3Btry%7Blet%20b%3Dawait%20e.fetchState%28%7Bmanual%3Av%7D%29%3Bif%28w%29return%3Bc.replaceChildren%28...%5Be.render%28b%2C%7Bh%3An%2Crefresh%3Al%7D%29%5D.flat%28%29%29%2Ci%3D0%2Ca.hidden%3D%210%2Cr.dataset.state%3D%22ok%22%2Cs.textContent%3DG%28new%20Date%29%7Dcatch%28b%29%7Bi%2B%3D1%2Cconsole.error%28%60%5Bbookmarklet-widget%3A%24%7Be.id%7D%5D%60%2Cb%29%2Ca.textContent%3De.describeError%3F.%28b%29%3F%3Fb.message%2Ca.hidden%3D%211%2Cr.dataset.state%3D%22error%22%7Dfinally%7Bx%3D%211%7Dif%28%21w%29%7Bif%28y%29%7By%3D%211%2Cl%28%7Bmanual%3A%211%7D%29%3Breturn%7DD%28%29%7D%7D%7D%2CP%3Dn%28%22header%22%2C%7Bclass%3A%22bmw-header%22%7D%2Cr%2Cn%28%22span%22%2C%7Bclass%3A%22bmw-title%22%7D%2Ce.title%29%2Cs%2Cn%28%22button%22%2C%7Bclass%3A%22bmw-icon%22%2Ctitle%3A%22Refresh%20now%22%2C%22aria-label%22%3A%22Refresh%22%2Conclick%3A%28%29%3D%3El%28%29%7D%2C%22%E2%86%BB%22%29%2Cn%28%22button%22%2C%7Bclass%3A%22bmw-icon%22%2Ctitle%3A%22Close%22%2C%22aria-label%22%3A%22Close%22%2Conclick%3Ao.close%7D%2C%22%E2%9C%95%22%29%29%3Be.footer%26%26d.append%28...%5Be.footer%28%7Bh%3An%2Crefresh%3Al%7D%29%5D.flat%28%29%29%2Co.mount.classList.add%28%22bmw%22%29%2Co.mount.append%28P%2Ca%2Cc%2Cd%29%3Blet%20L%3De.subscribe%3F.%28%28%29%3D%3El%28%7Bmanual%3A%211%7D%29%29%3Bo.onClosed%28%28%29%3D%3E%7Bw%3D%210%2CclearTimeout%28p%29%2CL%3F.%28%29%2Cdelete%20t%5Be.id%5D%7D%29%2Cawait%20l%28%29%7D%3Bvar%20j%3D%2F%5C%2Fsync%5C%2Fu%5C%2F%5Cd%2B%5C%2Fi%5C%2Fbv%2F%2Cm%3D%22__bmwGmailSearchTemplate%22%2CC%3D%22__bmwGmailHooked%22%2Cz%3D8e3%2CW%3D200%2CR%3D6e4%2CE%3D60%2AR%2Cg%3D24%2AE%2CK%3D2%2Ag%2Cf%3D%7Bconversations%3A%22in%3Asent%20newer_than%3A30d%22%2Cinbox%3A%22in%3Ainbox%20newer_than%3A30d%22%2Cunread%3A%22in%3Ainbox%20is%3Aunread%22%7D%2CJ%3D%2F%5Cb%28Received%7CSent%29%20%5B%5E.%5D%7B1%2C40%7D%20ago%5C.%20%28Reply%7CFollow%20up%29%5C%3F%2Fi%2CY%3D%7Breply%3A%22Gmail%3A%20reply%3F%22%2C%22follow-up%22%3A%22Gmail%3A%20follow%20up%3F%22%7D%2CT%3D%22bmw.gmail.dismissed%22%2CX%3D60%2Ag%2CQ%3D%22ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789%2B%2F%22%2CZ%3D%22BCDFGHJKLMNPQRSTVWXZbcdfghjklmnpqrstvwxz%22%2CV%3De%3D%3Enew%20Promise%28t%3D%3EsetTimeout%28t%2Ce%29%29%2Cee%3De%3D%3E%7Blet%20t%3D0n%3Bfor%28let%20n%20of%20btoa%28e%29.replace%28%2F%3D%2B%24%2F%2C%22%22%29%29t%3Dt%2A64n%2BBigInt%28Q.indexOf%28n%29%29%3Blet%20o%3D%22%22%3Bfor%28%3Bt%3E0n%3Bt%2F%3D40n%29o%3DZ%5BNumber%28t%2540n%29%5D%2Bo%3Breturn%20o%7D%2Cte%3De%3D%3E%7Blocation.hash%3D%60%23inbox%2F%24%7Bee%28e.key%29%7D%60%7D%2Coe%3De%3D%3E%60%23search%2F%24%7BencodeURIComponent%28e%29.replace%28%2F%2520%2Fg%2C%22%2B%22%29%7D%60%2Cne%3D%28%29%3D%3E%7Blet%20e%3DXMLHttpRequest.prototype%3Bif%28e%5BC%5D%29return%3Be%5BC%5D%3D%210%3Blet%7Bopen%3At%2CsetRequestHeader%3Ao%2Csend%3An%7D%3De%3Be.open%3Dfunction%28r%2Cs%2C...a%29%7Breturn%20this.__bmwRequest%3D%7Burl%3AString%28s%29%2Cheaders%3A%7B%7D%7D%2Ct.call%28this%2Cr%2Cs%2C...a%29%7D%2Ce.setRequestHeader%3Dfunction%28r%2Cs%29%7Breturn%20this.__bmwRequest%26%26%28this.__bmwRequest.headers%5Br%5D%3Ds%29%2Co.call%28this%2Cr%2Cs%29%7D%2Ce.send%3Dfunction%28r%29%7Blet%20s%3Dthis.__bmwRequest%3Breturn%20s%26%26j.test%28s.url%29%26%26typeof%20r%3D%3D%22string%22%26%26%28window%5Bm%5D%3D%7B...s%2Cbody%3Ar%7D%29%2Cn.call%28this%2Cr%29%7D%7D%2Cre%3Dasync%20e%3D%3E%7Bfor%28let%20t%3DDate.now%28%29%2Be%3BDate.now%28%29%3Ct%3Bawait%20V%28W%29%29if%28window%5Bm%5D%29return%20window%5Bm%5D%3Breturn%20null%7D%2Cae%3Dasync%28%29%3D%3E%7Blocation.hash%3Doe%28%60%24%7Bf.conversations%7D%20-bmw%24%7BDate.now%28%29%7D%60%29%3Blet%20e%3Dawait%20re%28z%29%3Breturn%20history.back%28%29%2Ce%7D%2Cse%3Dasync%28%7Bmanual%3Ae%7D%29%3D%3E%7Bif%28ne%28%29%2Cwindow%5Bm%5D%29return%20window%5Bm%5D%3Blet%20t%3De%3Fawait%20ae%28%29%3Anull%3Bif%28%21t%29throw%20new%20Error%28%22Not%20connected%20to%20Gmail%27s%20search%20yet.%20Click%20%E2%86%BB%2C%20or%20run%20any%20search%20in%20Gmail.%22%29%3Breturn%20t%7D%2Ch%3Dnew%20Map%2Cie%3D%28%29%3D%3E%7Bfor%28let%20e%20of%20document.querySelectorAll%28%22tr.zA%22%29%29%7Blet%20t%3De.innerText.match%28J%29%2Co%3De.querySelector%28%22%5Bdata-legacy-thread-id%5D%22%29%3F.getAttribute%28%22data-legacy-thread-id%22%29%3Bt%26%26o%26%26h.set%28o%2Ct%5B2%5D.toLowerCase%28%29%3D%3D%3D%22reply%22%3F%22reply%22%3A%22follow-up%22%29%7D%7D%2CA%3D%28%29%3D%3E%7Blet%20e%3DlocalStorage.getItem%28T%29%3Bif%28%21e%29return%7B%7D%3Btry%7Blet%20t%3DJSON.parse%28e%29%3Breturn%20t%26%26typeof%20t%3D%3D%22object%22%3Ft%3A%7B%7D%7Dcatch%28t%29%7Bif%28t%20instanceof%20SyntaxError%29return%7B%7D%3Bthrow%20t%7D%7D%2Cce%3De%3D%3E%7Blet%20t%3DDate.now%28%29-X%2Co%3DObject.fromEntries%28Object.entries%28e%29.filter%28%28%5B%2Cn%5D%29%3D%3En%3Et%29%29%3BlocalStorage.setItem%28T%2CJSON.stringify%28o%29%29%7D%2Cle%3De%3D%3Ece%28%7B...A%28%29%2C%5Be.key%5D%3Ae.lastAt%7D%29%2Cde%3D%28e%2Ct%29%3D%3E%28e%5Bt.key%5D%3F%3F-1%2F0%29%3E%3Dt.lastAt%2Cue%3D%28%29%3D%3ElocalStorage.removeItem%28T%29%2Cme%3De%3D%3E%7Blet%20t%3De%5B4%5D%3F%3F%5B%5D%2Co%3Dt.at%28-1%29%3F%3F%5B%5D%3Breturn%7Bkey%3Ae%5B3%5D%2ChexId%3Ae%5B19%5D%2Cimportance%3Atypeof%20e%5B13%5D%3D%3D%22number%22%3Fe%5B13%5D%3A0%2Csubject%3Ae%5B0%5D%7C%7C%22%28no%20subject%29%22%2ClastAt%3ANumber%28e%5B2%5D%29%2ClastFromMe%3AString%28o%5B0%5D%29.startsWith%28%22msg-a%3A%22%29%2ClastSender%3Ao%5B1%5D%3F.%5B2%5D%7C%7Co%5B1%5D%3F.%5B1%5D%7C%7C%22Unknown%20sender%22%2CmessageCount%3At.length%7D%7D%2Cpe%3De%3D%3E%28JSON.parse%28e.slice%28e.indexOf%28%22%5B%22%29%29%29%5B2%5D%3F%3F%5B%5D%29.map%28%28%5Bo%5D%29%3D%3Eme%28o%29%29%2CS%3Dasync%28e%2Ct%29%3D%3E%7Blet%20o%3DJSON.parse%28e.body%29%3Bo%5B0%5D%5B3%5D%3Dt%3Blet%20n%3Dawait%20N%28e.url%2C%7Bmethod%3A%22POST%22%2Cheaders%3Ae.headers%2Cbody%3AJSON.stringify%28o%29%7D%29%3Breturn%20pe%28await%20n.text%28%29%29%7D%2CM%3D%28e%2Ct%29%3D%3E%2B%21%21t.nudge-%2B%21%21e.nudge%7C%7Ct.importance-e.importance%7C%7Ct.lastAt-e.lastAt%2Cbe%3D%28%7Bconversations%3Ae%2Cinbox%3At%2Cunread%3Ao%7D%29%3D%3E%7Blet%20n%3DDate.now%28%29%2Cr%3DA%28%29%2Cs%3Dnew%20Set%28e.map%28i%3D%3Ei.key%29%29%2Ca%3Dt.filter%28i%3D%3E%21s.has%28i.key%29%26%26h.get%28i.hexId%29%3D%3D%3D%22reply%22%29%2Cc%3D%5B...e%2C...a%5D.map%28i%3D%3E%28%7B...i%2Cnudge%3Ah.get%28i.hexId%29%3F%3Fnull%7D%29%29%2Cd%3Dc.filter%28i%3D%3E%21de%28r%2Ci%29%29%2Cp%3Di%3D%3Ei.nudge%3D%3D%3D%22follow-up%22%7C%7Cn-i.lastAt%3EK%3Breturn%7BneedsReply%3Ad.filter%28i%3D%3E%21i.lastFromMe%29.sort%28M%29%2Cawaiting%3Ad.filter%28i%3D%3Ei.lastFromMe%26%26p%28i%29%29.sort%28M%29%2Cunread%3Ao%2CdismissedCount%3Ac.length-d.length%7D%7D%2Cwe%3Dasync%28%7Bmanual%3Ae%7D%29%3D%3E%7Bie%28%29%3Blet%20t%3Dawait%20se%28%7Bmanual%3Ae%7D%29%2Co%3D%5B...h.values%28%29%5D.includes%28%22reply%22%29%3Btry%7Blet%5Bn%2Cr%2Cs%5D%3Dawait%20Promise.all%28%5BS%28t%2Cf.conversations%29%2CS%28t%2Cf.unread%29%2Co%3FS%28t%2Cf.inbox%29%3A%5B%5D%5D%29%3Breturn%20be%28%7Bconversations%3An%2Cinbox%3As%2Cunread%3Ar%7D%29%7Dcatch%28n%29%7Bthrow%20n%20instanceof%20u%26%26delete%20window%5Bm%5D%2Cn%7D%7D%2Cfe%3De%3D%3E%7Blet%20t%3DMath.max%280%2CDate.now%28%29-e%29%3Breturn%20Number.isNaN%28t%29%3F%22%22%3At%3CE%3F%60%24%7BMath.round%28t%2FR%29%7Dm%60%3At%3Cg%3F%60%24%7BMath.round%28t%2FE%29%7Dh%60%3A%60%24%7BMath.round%28t%2Fg%29%7Dd%60%7D%2Cge%3D%28e%2Ct%2Co%29%3D%3Ee%28%22button%22%2C%7Bclass%3A%22bmw-icon%22%2Ctitle%3A%22Done.%20Hide%20it%20until%20a%20new%20message%20arrives%22%2C%22aria-label%22%3A%22Mark%20done%22%2Conclick%3An%3D%3E%7Ble%28t%29%2Cn.currentTarget.closest%28%22li%22%29.remove%28%29%2Co%28%29%7D%7D%2C%22%E2%9C%93%22%29%2Che%3D%28e%2Ct%2C%7BlabelOf%3Ao%2Cdismissable%3An%2Crefresh%3Ar%7D%29%3D%3Ee%28%22li%22%2C%7Bclass%3A%22bmw-item%22%7D%2Ce%28%22button%22%2C%7Bclass%3A%22bmw-row%22%2Ctitle%3At.subject%2Conclick%3A%28%29%3D%3Ete%28t%29%7D%2Ce%28%22span%22%2C%7Bclass%3A%22bmw-row-main%22%7D%2Ce%28%22strong%22%2C%7B%7D%2Co%28t%29%29%2Ct.nudge%26%26%5B%22%20%22%2Ce%28%22span%22%2C%7Bclass%3A%22bmw-badge%22%2C%22data-tone%22%3A%22up%22%7D%2CY%5Bt.nudge%5D%29%5D%2Ce%28%22span%22%2C%7Bclass%3A%22bmw-sub%22%7D%2Ct.subject%29%29%2Ce%28%22span%22%2C%7Bclass%3A%22bmw-num%20bmw-muted%22%7D%2Cfe%28t.lastAt%29%29%29%2Cn%26%26ge%28e%2Ct%2Cr%29%29%2C_%3D%28e%2C%7Btitle%3At%2Cthreads%3Ao%2CemptyText%3An%2C...r%7D%29%3D%3Ee%28%22section%22%2C%7B%7D%2Ce%28%22p%22%2C%7Bclass%3A%22bmw-section-title%22%7D%2C%60%24%7Bt%7D%20%C2%B7%20%24%7Bo.length%7D%60%29%2Co.length%3D%3D%3D0%3Fe%28%22p%22%2C%7Bclass%3A%22bmw-muted%22%7D%2Cn%29%3Ae%28%22ul%22%2C%7Bclass%3A%22bmw-list%22%7D%2Co.map%28s%3D%3Ehe%28e%2Cs%2Cr%29%29%29%29%2Cxe%3D%28e%2Ct%2Co%29%3D%3Ee%28%22p%22%2C%7Bclass%3A%22bmw-muted%22%7D%2C%60%24%7Bt%7D%20marked%20done.%20%60%2Ce%28%22button%22%2C%7Bclass%3A%22bmw-link%22%2Conclick%3A%28%29%3D%3E%28ue%28%29%2Co%28%29%29%7D%2C%22Show%20them%20again%22%29%29%2Cye%3D%28%7BneedsReply%3Ae%2Cawaiting%3At%2Cunread%3Ao%2CdismissedCount%3An%7D%2C%7Bh%3Ar%2Crefresh%3As%7D%29%3D%3E%5B_%28r%2C%7Btitle%3A%22Needs%20your%20reply%22%2Cthreads%3Ae%2CemptyText%3A%22Nobody%27s%20waiting%20on%20you.%22%2ClabelOf%3Aa%3D%3Ea.lastSender%2Cdismissable%3A%210%2Crefresh%3As%7D%29%2C_%28r%2C%7Btitle%3A%22Waiting%20on%20them%22%2Cthreads%3At%2CemptyText%3A%22No%20replies%20overdue.%22%2ClabelOf%3Aa%3D%3E%60%24%7Ba.messageCount%7D%20message%28s%29%2C%20you%20sent%20last%60%2Cdismissable%3A%210%2Crefresh%3As%7D%29%2C_%28r%2C%7Btitle%3A%22Unread%22%2Cthreads%3Ao%2CemptyText%3A%22Nothing%20unread.%22%2ClabelOf%3Aa%3D%3Ea.lastSender%2Cdismissable%3A%211%2Crefresh%3As%7D%29%2Cn%3E0%26%26xe%28r%2Cn%2Cs%29%5D.filter%28Boolean%29%2Cve%3De%3D%3Ee%20instanceof%20u%3F%60Gmail%20rejected%20the%20request%20%28%24%7Be.status%7D%29%2C%20its%20session%20token%20probably%20changed.%20Click%20%E2%86%BB%20to%20reconnect.%60%3Ae.message%3BO%28%7Bid%3A%22gmail-follow-ups%22%2Ctitle%3A%22Gmail%20%C2%B7%20follow-ups%22%2CintervalMs%3A6e4%2Chost%3A%2F%5Email%5C.google%5C.com%24%2F%2ChomeUrl%3A%22https%3A%2F%2Fmail.google.com%2F%22%2CfetchState%3Awe%2Crender%3Aye%2CdescribeError%3Ave%7D%29.catch%28e%3D%3Econsole.error%28%22%5Bbookmarklet-widget%3Agmail-follow-ups%5D%20failed%20to%20start%22%2Ce%29%29%3B%7D%29%28%29%3B">📬 Gmail follow-ups</a><p>On mail.google.com. Threads waiting on your reply, mail you sent that&#x27;s had no answer for 2+ days, and unread mail, with Gmail&#x27;s own nudges ranked first. Click a row to open the thread, ✓ to hide it until something new arrives.</p></li>
-      <li class="card"><a class="bookmarklet" href="javascript:%28%28%29%3D%3E%7Bvar%20_%3D%22__bookmarkletWidgets%22%3Bvar%20g%3D%7Bwidth%3A340%2Cheight%3A440%7D%2CF%3D%60%0Ahtml%2C%20body%20%7B%20height%3A%20100%25%3B%20margin%3A%200%3B%20%7D%0A.bmw%20%7B%0A%20%20%20%20--bg%3A%20%230a0a0f%3B%20--surface%3A%20%231a1a28%3B%20--border%3A%20%232a2a3d%3B%20--text%3A%20%23e8e8f0%3B%20--muted%3A%20%239a9ab0%3B%0A%20%20%20%20--accent%3A%20%237c5cfc%3B%20--up%3A%20%234cdb8a%3B%20--down%3A%20%23fc5c5c%3B%0A%20%20%20%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%20height%3A%20100%25%3B%20box-sizing%3A%20border-box%3B%0A%20%20%20%20background%3A%20var%28--bg%29%3B%20color%3A%20var%28--text%29%3B%0A%20%20%20%20font%3A%2013px%2F1.4%20Inter%2C%20system-ui%2C%20-apple-system%2C%20%22Segoe%20UI%22%2C%20Roboto%2C%20sans-serif%3B%0A%7D%0A%40media%20%28prefers-color-scheme%3A%20light%29%20%7B%0A%20%20%20%20.bmw%20%7B%0A%20%20%20%20%20%20%20%20--bg%3A%20%23f4f4fb%3B%20--surface%3A%20%23ffffff%3B%20--border%3A%20%23e2e2ef%3B%20--text%3A%20%231a1a2e%3B%20--muted%3A%20%23555570%3B%0A%20%20%20%20%20%20%20%20--accent%3A%20%236a4ce0%3B%20--up%3A%20%232aaa66%3B%20--down%3A%20%23d94444%3B%0A%20%20%20%20%7D%0A%7D%0A.bmw%20%2A%2C%20.bmw%20%2A%3A%3Abefore%2C%20.bmw%20%2A%3A%3Aafter%20%7B%20box-sizing%3A%20inherit%3B%20%7D%0A.bmw-header%20%7B%0A%20%20%20%20display%3A%20flex%3B%20align-items%3A%20center%3B%20gap%3A%208px%3B%20padding%3A%208px%2010px%3B%0A%20%20%20%20background%3A%20var%28--surface%29%3B%20border-bottom%3A%201px%20solid%20var%28--border%29%3B%0A%7D%0A.bmw-title%20%7B%20flex%3A%201%3B%20font-weight%3A%20600%3B%20white-space%3A%20nowrap%3B%20overflow%3A%20hidden%3B%20text-overflow%3A%20ellipsis%3B%20%7D%0A.bmw-updated%20%7B%20color%3A%20var%28--muted%29%3B%20font-size%3A%2011px%3B%20font-variant-numeric%3A%20tabular-nums%3B%20%7D%0A.bmw-dot%20%7B%20flex%3A%20none%3B%20width%3A%208px%3B%20height%3A%208px%3B%20border-radius%3A%2050%25%3B%20background%3A%20var%28--muted%29%3B%20%7D%0A.bmw-dot%5Bdata-state%3D%22ok%22%5D%20%7B%20background%3A%20var%28--up%29%3B%20%7D%0A.bmw-dot%5Bdata-state%3D%22error%22%5D%20%7B%20background%3A%20var%28--down%29%3B%20%7D%0A.bmw-dot%5Bdata-state%3D%22loading%22%5D%20%7B%20background%3A%20var%28--accent%29%3B%20animation%3A%20bmw-pulse%201s%20ease-in-out%20infinite%3B%20%7D%0A%40keyframes%20bmw-pulse%20%7B%2050%25%20%7B%20opacity%3A%200.3%3B%20%7D%20%7D%0A%40media%20%28prefers-reduced-motion%3A%20reduce%29%20%7B%20.bmw-dot%20%7B%20animation%3A%20none%20%21important%3B%20%7D%20%7D%0A.bmw-icon%20%7B%0A%20%20%20%20all%3A%20unset%3B%20cursor%3A%20pointer%3B%20display%3A%20grid%3B%20place-items%3A%20center%3B%0A%20%20%20%20width%3A%2022px%3B%20height%3A%2022px%3B%20border-radius%3A%206px%3B%20color%3A%20var%28--muted%29%3B%0A%7D%0A.bmw-icon%3Ahover%20%7B%20background%3A%20var%28--border%29%3B%20color%3A%20var%28--text%29%3B%20%7D%0A.bmw-icon%3Afocus-visible%20%7B%20outline%3A%202px%20solid%20var%28--accent%29%3B%20%7D%0A.bmw-error%20%7B%0A%20%20%20%20margin%3A%200%3B%20padding%3A%208px%2010px%3B%20font-size%3A%2012px%3B%20color%3A%20var%28--down%29%3B%0A%20%20%20%20background%3A%20color-mix%28in%20srgb%2C%20var%28--down%29%2014%25%2C%20transparent%29%3B%20border-bottom%3A%201px%20solid%20var%28--border%29%3B%0A%7D%0A.bmw-error%5Bhidden%5D%20%7B%20display%3A%20none%3B%20%7D%0A.bmw-body%20%7B%20flex%3A%201%3B%20overflow%3A%20auto%3B%20padding%3A%2010px%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%20gap%3A%2012px%3B%20%7D%0A.bmw-footer%20%7B%20padding%3A%208px%2010px%3B%20border-top%3A%201px%20solid%20var%28--border%29%3B%20background%3A%20var%28--surface%29%3B%20%7D%0A.bmw-footer%3Aempty%20%7B%20display%3A%20none%3B%20%7D%0A%0A%2F%2A%20Building%20blocks%20for%20the%20site%20renderers.%20%2A%2F%0A.bmw-section-title%20%7B%0A%20%20%20%20margin%3A%200%200%204px%3B%20font-size%3A%2011px%3B%20font-weight%3A%20600%3B%20letter-spacing%3A%200.06em%3B%0A%20%20%20%20text-transform%3A%20uppercase%3B%20color%3A%20var%28--muted%29%3B%0A%7D%0A.bmw-list%20%7B%20list-style%3A%20none%3B%20margin%3A%200%3B%20padding%3A%200%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%20gap%3A%204px%3B%20%7D%0A.bmw-row%20%7B%0A%20%20%20%20display%3A%20flex%3B%20align-items%3A%20baseline%3B%20gap%3A%208px%3B%20padding%3A%206px%208px%3B%0A%20%20%20%20background%3A%20var%28--surface%29%3B%20border%3A%201px%20solid%20var%28--border%29%3B%20border-radius%3A%208px%3B%0A%7D%0Abutton.bmw-row%20%7B%20width%3A%20100%25%3B%20font%3A%20inherit%3B%20color%3A%20inherit%3B%20text-align%3A%20left%3B%20cursor%3A%20pointer%3B%20%7D%0Abutton.bmw-row%3Ahover%20%7B%20border-color%3A%20var%28--accent%29%3B%20%7D%0Abutton.bmw-row%3Afocus-visible%20%7B%20outline%3A%202px%20solid%20var%28--accent%29%3B%20outline-offset%3A%201px%3B%20%7D%0A.bmw-item%20%7B%20display%3A%20flex%3B%20align-items%3A%20center%3B%20gap%3A%204px%3B%20%7D%0A.bmw-item%20%3E%20.bmw-row%20%7B%20flex%3A%201%3B%20min-width%3A%200%3B%20%7D%0A.bmw-link%20%7B%0A%20%20%20%20all%3A%20unset%3B%20cursor%3A%20pointer%3B%20font-size%3A%2011px%3B%20color%3A%20var%28--accent%29%3B%20text-decoration%3A%20underline%3B%0A%7D%0A.bmw-link%3Afocus-visible%20%7B%20outline%3A%202px%20solid%20var%28--accent%29%3B%20%7D%0A.bmw-row-main%20%7B%20flex%3A%201%3B%20min-width%3A%200%3B%20overflow%3A%20hidden%3B%20white-space%3A%20nowrap%3B%20text-overflow%3A%20ellipsis%3B%20%7D%0A.bmw-sub%20%7B%20display%3A%20block%3B%20font-size%3A%2011px%3B%20color%3A%20var%28--muted%29%3B%20overflow%3A%20hidden%3B%20text-overflow%3A%20ellipsis%3B%20%7D%0A.bmw-num%20%7B%20font-variant-numeric%3A%20tabular-nums%3B%20text-align%3A%20right%3B%20white-space%3A%20nowrap%3B%20%7D%0A.bmw-up%20%7B%20color%3A%20var%28--up%29%3B%20%7D%0A.bmw-down%20%7B%20color%3A%20var%28--down%29%3B%20%7D%0A.bmw-muted%20%7B%20color%3A%20var%28--muted%29%3B%20%7D%0A.bmw-badge%20%7B%0A%20%20%20%20display%3A%20inline-block%3B%20padding%3A%201px%208px%3B%20font-size%3A%2011px%3B%20border-radius%3A%20999px%3B%0A%20%20%20%20border%3A%201px%20solid%20var%28--border%29%3B%20color%3A%20var%28--muted%29%3B%0A%7D%0A.bmw-badge%5Bdata-tone%3D%22up%22%5D%20%7B%20color%3A%20var%28--up%29%3B%20border-color%3A%20currentColor%3B%20%7D%0A.bmw-badge%5Bdata-tone%3D%22down%22%5D%20%7B%20color%3A%20var%28--down%29%3B%20border-color%3A%20currentColor%3B%20%7D%0A.bmw-badge%5Bdata-tone%3D%22accent%22%5D%20%7B%20color%3A%20var%28--accent%29%3B%20border-color%3A%20currentColor%3B%20%7D%0A.bmw-attention%20%7B%20animation%3A%20bmw-flash%200.8s%20ease-in-out%204%3B%20%7D%0A%40keyframes%20bmw-flash%20%7B%2050%25%20%7B%20background%3A%20color-mix%28in%20srgb%2C%20var%28--up%29%2025%25%2C%20var%28--surface%29%29%3B%20%7D%20%7D%0A%40media%20%28prefers-reduced-motion%3A%20reduce%29%20%7B%20.bmw-attention%20%7B%20animation%3A%20none%3B%20%7D%20%7D%0A.bmw-clamp%20%7B%20display%3A%20-webkit-box%3B%20-webkit-line-clamp%3A%204%3B%20-webkit-box-orient%3A%20vertical%3B%20overflow%3A%20hidden%3B%20margin%3A%200%3B%20%7D%0A.bmw-form%20%7B%20display%3A%20flex%3B%20gap%3A%206px%3B%20%7D%0A.bmw-input%20%7B%0A%20%20%20%20flex%3A%201%3B%20min-width%3A%200%3B%20padding%3A%204px%208px%3B%20font%3A%20inherit%3B%20color%3A%20var%28--text%29%3B%0A%20%20%20%20background%3A%20var%28--bg%29%3B%20border%3A%201px%20solid%20var%28--border%29%3B%20border-radius%3A%206px%3B%0A%7D%0A.bmw-input%3Afocus%20%7B%20outline%3A%202px%20solid%20var%28--accent%29%3B%20outline-offset%3A%20-1px%3B%20%7D%0A.bmw-button%20%7B%0A%20%20%20%20padding%3A%204px%2010px%3B%20font%3A%20inherit%3B%20font-weight%3A%20500%3B%20cursor%3A%20pointer%3B%0A%20%20%20%20color%3A%20%23fff%3B%20background%3A%20var%28--accent%29%3B%20border%3A%200%3B%20border-radius%3A%206px%3B%0A%7D%0A%60%2Cl%3Dclass%20extends%20Error%7Bconstructor%28t%29%7Bsuper%28%60HTTP%20%24%7Bt.status%7D%20from%20%24%7Bnew%20URL%28t.url%29.pathname%7D%60%29%2Cthis.name%3D%22HttpError%22%2Cthis.status%3Dt.status%7D%7D%2Cy%3Dasync%28e%2Ct%29%3D%3E%7Blet%20o%3Dawait%20fetch%28e%2Ct%29%3Bif%28%21o.ok%29throw%20new%20l%28o%29%3Breturn%20o%7D%2CL%3De%3D%3E%28t%2Co%3D%7B%7D%2C...a%29%3D%3E%7Blet%20n%3De.createElement%28t%29%3Bfor%28let%5Br%2Ci%5Dof%20Object.entries%28o%3F%3F%7B%7D%29%29i%3D%3Dnull%7C%7Ci%3D%3D%3D%211%7C%7C%28r.startsWith%28%22on%22%29%3Fn.addEventListener%28r.slice%282%29.toLowerCase%28%29%2Ci%29%3Ar%3D%3D%3D%22class%22%3Fn.className%3Di%3An.setAttribute%28r%2Ci%3D%3D%3D%210%3F%22%22%3AString%28i%29%29%29%3Blet%20s%3Da.flat%281%2F0%29.filter%28r%3D%3Er%21%3Dnull%26%26r%21%3D%3D%211%29%3Breturn%20n.append%28...s.map%28r%3D%3Etypeof%20r%3D%3D%22object%22%3Fr%3AString%28r%29%29%29%2Cn%7D%2Ck%3D%28e%2Ct%29%3D%3E%7Blet%20o%3Dnew%20t.CSSStyleSheet%3Bo.replaceSync%28F%29%2Ce.adoptedStyleSheets%3D%5Bo%5D%7D%2CO%3Dasync%20e%3D%3E%7Blet%20t%3Dawait%20window.documentPictureInPicture.requestWindow%28g%29%3Breturn%20t.document.title%3De%2Ck%28t.document%2Ct%29%2C%7Bmode%3A%22pip%22%2Cdoc%3At.document%2Cmount%3At.document.body%2Cclose%3A%28%29%3D%3Et.close%28%29%2ConClosed%3Ao%3D%3Et.addEventListener%28%22pagehide%22%2Co%2C%7Bonce%3A%210%7D%29%7D%7D%2CP%3D%28%29%3D%3E%7Blet%20e%3Ddocument.createElement%28%22div%22%29%3BObject.assign%28e.style%2C%7Bposition%3A%22fixed%22%2Cright%3A%2216px%22%2Cbottom%3A%2216px%22%2Cwidth%3A%60%24%7Bg.width%7Dpx%60%2Cheight%3A%60%24%7Bg.height%7Dpx%60%2CzIndex%3A%222147483647%22%2CborderRadius%3A%2212px%22%2Coverflow%3A%22hidden%22%2CboxShadow%3A%220%2012px%2040px%20rgba%280%2C%200%2C%200%2C%200.35%29%22%7D%29%3Blet%20t%3De.attachShadow%28%7Bmode%3A%22open%22%7D%29%3Bk%28t%2Cwindow%29%3Blet%20o%3Ddocument.createElement%28%22div%22%29%3Bt.append%28o%29%2Cdocument.documentElement.append%28e%29%3Blet%20a%3D%5B%5D%3Breturn%7Bmode%3A%22panel%22%2Cdoc%3Adocument%2Cmount%3Ao%2Cclose%3A%28%29%3D%3E%7Be.remove%28%29%2Ca.forEach%28n%3D%3En%28%29%29%7D%2ConClosed%3An%3D%3Ea.push%28n%29%7D%7D%2C%24%3Dasync%20e%3D%3E%7Bif%28%22documentPictureInPicture%22in%20window%29try%7Breturn%20await%20O%28e%29%7Dcatch%28t%29%7Bconsole.warn%28%22%5Bbookmarklet-widget%5D%20Picture-in-Picture%20refused%2C%20using%20an%20in-page%20panel%22%2Ct%29%7Dreturn%20P%28%29%7D%2CB%3De%3D%3Ee.toLocaleTimeString%28%5B%5D%2C%7Bhour%3A%222-digit%22%2Cminute%3A%222-digit%22%2Csecond%3A%222-digit%22%7D%29%2CS%3Dasync%20e%3D%3E%7Blet%20t%3Dwindow%5B_%5D%3F%3F%3D%7B%7D%3Bif%28t%5Be.id%5D%29%7Bt%5Be.id%5D.close%28%29%3Breturn%7Dif%28%21e.host.test%28location.hostname%29%29%7Bwindow.alert%28%60This%20widget%20runs%20on%20%24%7Be.homeUrl%7D%0AOpen%20it%20there%2C%20then%20click%20the%20bookmark%20again.%60%29%3Breturn%7Dlet%20o%3Dawait%20%24%28e.title%29%3Bt%5Be.id%5D%3Do%3Blet%20a%3DL%28o.doc%29%2Cn%3Da%28%22span%22%2C%7Bclass%3A%22bmw-dot%22%2C%22data-state%22%3A%22loading%22%7D%29%2Cs%3Da%28%22span%22%2C%7Bclass%3A%22bmw-updated%22%7D%2C%22loading%E2%80%A6%22%29%2Cr%3Da%28%22p%22%2C%7Bclass%3A%22bmw-error%22%2Crole%3A%22alert%22%2Chidden%3A%210%7D%29%2Ci%3Da%28%22main%22%2C%7Bclass%3A%22bmw-body%22%2C%22aria-live%22%3A%22polite%22%7D%29%2Cv%3Da%28%22footer%22%2C%7Bclass%3A%22bmw-footer%22%7D%29%2Cp%3D0%2Cb%3D0%2Cu%3D%211%2Cw%3D%211%2Cm%3D%211%2CT%3D%28%29%3D%3E%7Blet%20f%3DMath.min%28e.intervalMs%2A2%2A%2Ab%2C3e5%29%3Bp%3DsetTimeout%28%28%29%3D%3Ec%28%7Bmanual%3A%211%7D%29%2Cf%29%7D%2Cc%3Dasync%28%7Bmanual%3Af%3D%210%7D%3D%7B%7D%29%3D%3E%7Bif%28clearTimeout%28p%29%2C%21m%29%7Bif%28u%29%7Bw%3D%210%3Breturn%7Du%3D%210%2Cn.dataset.state%3D%22loading%22%3Btry%7Blet%20d%3Dawait%20e.fetchState%28%7Bmanual%3Af%7D%29%3Bif%28m%29return%3Bi.replaceChildren%28...%5Be.render%28d%2C%7Bh%3Aa%2Crefresh%3Ac%7D%29%5D.flat%28%29%29%2Cb%3D0%2Cr.hidden%3D%210%2Cn.dataset.state%3D%22ok%22%2Cs.textContent%3DB%28new%20Date%29%7Dcatch%28d%29%7Bb%2B%3D1%2Cconsole.error%28%60%5Bbookmarklet-widget%3A%24%7Be.id%7D%5D%60%2Cd%29%2Cr.textContent%3De.describeError%3F.%28d%29%3F%3Fd.message%2Cr.hidden%3D%211%2Cn.dataset.state%3D%22error%22%7Dfinally%7Bu%3D%211%7Dif%28%21m%29%7Bif%28w%29%7Bw%3D%211%2Cc%28%7Bmanual%3A%211%7D%29%3Breturn%7DT%28%29%7D%7D%7D%2CA%3Da%28%22header%22%2C%7Bclass%3A%22bmw-header%22%7D%2Cn%2Ca%28%22span%22%2C%7Bclass%3A%22bmw-title%22%7D%2Ce.title%29%2Cs%2Ca%28%22button%22%2C%7Bclass%3A%22bmw-icon%22%2Ctitle%3A%22Refresh%20now%22%2C%22aria-label%22%3A%22Refresh%22%2Conclick%3A%28%29%3D%3Ec%28%29%7D%2C%22%E2%86%BB%22%29%2Ca%28%22button%22%2C%7Bclass%3A%22bmw-icon%22%2Ctitle%3A%22Close%22%2C%22aria-label%22%3A%22Close%22%2Conclick%3Ao.close%7D%2C%22%E2%9C%95%22%29%29%3Be.footer%26%26v.append%28...%5Be.footer%28%7Bh%3Aa%2Crefresh%3Ac%7D%29%5D.flat%28%29%29%2Co.mount.classList.add%28%22bmw%22%29%2Co.mount.append%28A%2Cr%2Ci%2Cv%29%3Blet%20R%3De.subscribe%3F.%28%28%29%3D%3Ec%28%7Bmanual%3A%211%7D%29%29%3Bo.onClosed%28%28%29%3D%3E%7Bm%3D%210%2CclearTimeout%28p%29%2CR%3F.%28%29%2Cdelete%20t%5Be.id%5D%7D%29%2Cawait%20c%28%29%7D%3Bvar%20D%3D%22%2Fapi%2FmarketStatus%22%2CM%3D%22%2Fapi%2FNextApi%2FapiClient%3FfunctionName%3DgetIndexData%26type%3DAll%22%2CW%3De%3D%3E%60%2Fapi%2FNextApi%2FapiClient%2FGetQuoteApi%3FfunctionName%3DgetSymbolData%26marketType%3DN%26series%3DEQ%26symbol%3D%24%7BencodeURIComponent%28e%29%7D%60%2Cz%3D%5B%22NIFTY%2050%22%2C%22NIFTY%20BANK%22%2C%22NIFTY%20IT%22%5D%2CE%3D%22bmw.nse.watchlist%22%2CU%3D%5B%22RELIANCE%22%2C%22TCS%22%2C%22HDFCBANK%22%2C%22INFY%22%5D%2CY%3D%2F%5E%5BA-Z0-9%26_-%5D%7B1%2C20%7D%24%2F%2CK%3D3e4%2Cx%3D%28%29%3D%3E%7Blet%20e%3DlocalStorage.getItem%28E%29%3Breturn%20e%3FJSON.parse%28e%29%3AU%7D%2CN%3De%3D%3ElocalStorage.setItem%28E%2CJSON.stringify%28e%29%29%2Ch%3Dasync%20e%3D%3E%28await%20y%28e%29%29.json%28%29%2CH%3Dasync%28%29%3D%3E%7Blet%7BmarketState%3Ae%7D%3Dawait%20h%28D%29%3Breturn%20e.find%28t%3D%3Et.market%3D%3D%3D%22Capital%20Market%22%29%7D%2Cj%3Dasync%28%29%3D%3E%7Blet%7Bdata%3Ae%7D%3Dawait%20h%28M%29%3Breturn%20z.map%28t%3D%3Ee.find%28o%3D%3Eo.indexName%3D%3D%3Dt%29%29.filter%28Boolean%29%7D%2CQ%3Dasync%20e%3D%3E%7Blet%7BequityResponse%3At%7D%3Dawait%20h%28W%28e%29%29%2C%7BmetaData%3Ao%2CorderBook%3Aa%7D%3Dt%5B0%5D%3Breturn%7Bsymbol%3Ae%2Cname%3Ao.companyName%2Clast%3Aa.lastPrice%2Cchange%3Ao.change%2CpChange%3Ao.pChange%7D%7D%2CJ%3Dasync%20e%3D%3E%28await%20Promise.allSettled%28e.map%28Q%29%29%29.map%28%28o%2Ca%29%3D%3E%7Bif%28o.status%3D%3D%3D%22fulfilled%22%29return%20o.value%3Bif%28o.reason%20instanceof%20l%26%26o.reason.status%3D%3D%3D404%29return%7Bsymbol%3Ae%5Ba%5D%2Cmissing%3A%210%7D%3Bthrow%20o.reason%7D%29%2CG%3Dasync%28%29%3D%3E%7Blet%5Be%2Ct%2Co%5D%3Dawait%20Promise.all%28%5BH%28%29%2Cj%28%29%2CJ%28x%28%29%29%5D%29%3Breturn%7Bmarket%3Ae%2Cindices%3At%2Cquotes%3Ao%7D%7D%2CX%3De%3D%3Ee.toLocaleString%28%22en-IN%22%2C%7BminimumFractionDigits%3A2%2CmaximumFractionDigits%3A2%7D%29%2CZ%3D%28e%2Ct%29%3D%3Ee%28%22span%22%2C%7Bclass%3A%22bmw-badge%22%2C%22data-tone%22%3At%3E%3D0%3F%22up%22%3A%22down%22%7D%2C%60%24%7Bt%3E%3D0%3F%22%2B%22%3A%22%22%7D%24%7Bt.toFixed%282%29%7D%25%60%29%2CI%3D%28e%2C%7Blabel%3At%2Csub%3Ao%2Clast%3Aa%2CpChange%3An%7D%2Cs%29%3D%3Ee%28%22li%22%2C%7Bclass%3A%22bmw-item%22%7D%2Ce%28%22div%22%2C%7Bclass%3A%22bmw-row%22%7D%2Ce%28%22span%22%2C%7Bclass%3A%22bmw-row-main%22%7D%2Ce%28%22strong%22%2C%7B%7D%2Ct%29%2Co%26%26e%28%22span%22%2C%7Bclass%3A%22bmw-sub%22%7D%2Co%29%29%2Ce%28%22span%22%2C%7Bclass%3A%22bmw-num%22%7D%2CX%28a%29%29%2CZ%28e%2Cn%29%29%2Cs%29%2CC%3D%28e%2Ct%2Co%29%3D%3Ee%28%22button%22%2C%7Bclass%3A%22bmw-link%22%2Ctitle%3A%60Remove%20%24%7Bt%7D%60%2C%22aria-label%22%3A%60Remove%20%24%7Bt%7D%60%2Conclick%3A%28%29%3D%3E%7BN%28x%28%29.filter%28a%3D%3Ea%21%3D%3Dt%29%29%2Co%28%29%7D%7D%2C%22%E2%9C%95%22%29%2CV%3D%28e%2Ct%29%3D%3E%7Blet%20o%3Dt.marketStatus%3D%3D%3D%22Open%22%3Breturn%20e%28%22section%22%2C%7Bclass%3A%22bmw-row%22%7D%2Ce%28%22span%22%2C%7Bclass%3A%22bmw-row-main%22%7D%2Ce%28%22strong%22%2C%7B%7D%2C%22Capital%20market%22%29%2Ce%28%22span%22%2C%7Bclass%3A%22bmw-sub%22%7D%2C%60%24%7Bt.marketStatusMessage%7D%20%C2%B7%20%24%7Bt.tradeDate%7D%60%29%29%2Ce%28%22span%22%2C%7Bclass%3A%22bmw-badge%22%2C%22data-tone%22%3Ao%3F%22up%22%3Avoid%200%7D%2Co%3F%22Open%22%3At.marketStatus%29%29%7D%2Cq%3D%28e%2Ct%2Co%29%3D%3Et.missing%3Fe%28%22li%22%2C%7Bclass%3A%22bmw-item%22%7D%2Ce%28%22div%22%2C%7Bclass%3A%22bmw-row%22%7D%2Ce%28%22span%22%2C%7Bclass%3A%22bmw-row-main%22%7D%2Ce%28%22strong%22%2C%7B%7D%2Ct.symbol%29%2Ce%28%22span%22%2C%7Bclass%3A%22bmw-sub%22%7D%2C%22Not%20found%20on%20NSE%22%29%29%29%2CC%28e%2Ct.symbol%2Co%29%29%3AI%28e%2C%7Blabel%3At.symbol%2Csub%3At.name%2Clast%3At.last%2CpChange%3At.pChange%7D%2CC%28e%2Ct.symbol%2Co%29%29%2Cee%3D%28%7Bmarket%3Ae%2Cindices%3At%2Cquotes%3Ao%7D%2C%7Bh%3Aa%2Crefresh%3An%7D%29%3D%3E%5Be%26%26V%28a%2Ce%29%2Ca%28%22section%22%2C%7B%7D%2Ca%28%22p%22%2C%7Bclass%3A%22bmw-section-title%22%7D%2C%22Indices%22%29%2Ca%28%22ul%22%2C%7Bclass%3A%22bmw-list%22%7D%2Ct.map%28s%3D%3EI%28a%2C%7Blabel%3As.indexName%2Clast%3As.last%2CpChange%3As.percChange%7D%29%29%29%29%2Ca%28%22section%22%2C%7B%7D%2Ca%28%22p%22%2C%7Bclass%3A%22bmw-section-title%22%7D%2C%22Watchlist%22%29%2Co.length%3Fa%28%22ul%22%2C%7Bclass%3A%22bmw-list%22%7D%2Co.map%28s%3D%3Eq%28a%2Cs%2Cn%29%29%29%3Aa%28%22p%22%2C%7Bclass%3A%22bmw-muted%22%7D%2C%22Empty.%20Add%20a%20symbol%20below.%22%29%29%5D.filter%28Boolean%29%2Cte%3D%28%7Bh%3Ae%2Crefresh%3At%7D%29%3D%3E%7Blet%20o%3De%28%22input%22%2C%7Bclass%3A%22bmw-input%22%2Cplaceholder%3A%22Add%20symbol%2C%20e.g.%20SBIN%22%2C%22aria-label%22%3A%22Symbol%20to%20add%22%2Cmaxlength%3A20%7D%29%3Breturn%20e%28%22form%22%2C%7Bclass%3A%22bmw-form%22%2Consubmit%3Aa%3D%3E%7Ba.preventDefault%28%29%3Blet%20n%3Do.value.trim%28%29.toUpperCase%28%29%3Bif%28%21Y.test%28n%29%29return%3Blet%20s%3Dx%28%29%3Bs.includes%28n%29%7C%7CN%28%5B...s%2Cn%5D%29%2Co.value%3D%22%22%2Ct%28%29%7D%7D%2Co%2Ce%28%22button%22%2C%7Bclass%3A%22bmw-button%22%2Ctype%3A%22submit%22%7D%2C%22Add%22%29%29%7D%2Coe%3De%3D%3Ee%20instanceof%20l%26%26%28e.status%3D%3D%3D401%7C%7Ce.status%3D%3D%3D403%29%3F%22NSE%20blocked%20the%20request.%20Reload%20the%20NSE%20tab%2C%20then%20press%20%E2%86%BB.%22%3Ae.message%3BS%28%7Bid%3A%22nse-watchlist%22%2Ctitle%3A%22NSE%20%C2%B7%20watchlist%22%2CintervalMs%3AK%2Chost%3A%2F%28%5E%7C%5C.%29nseindia%5C.%28com%7Cin%29%24%2F%2ChomeUrl%3A%22https%3A%2F%2Fwww.nseindia.com%2F%22%2CfetchState%3AG%2Crender%3Aee%2Cfooter%3Ate%2CdescribeError%3Aoe%7D%29.catch%28e%3D%3Econsole.error%28%22%5Bbookmarklet-widget%3Anse-watchlist%5D%20failed%20to%20start%22%2Ce%29%29%3B%7D%29%28%29%3B">📈 NSE watchlist</a><p>On nseindia.com. Whether the market is open, NIFTY 50, BANK and IT, and a watchlist you can add symbols to. Updates every 30 seconds.</p></li>
-      <li class="card"><a class="bookmarklet" href="javascript:%28%28%29%3D%3E%7Bvar%20L%3D%22__bookmarkletWidgets%22%3Bvar%20f%3D%7Bwidth%3A340%2Cheight%3A440%7D%2C%24%3D%60%0Ahtml%2C%20body%20%7B%20height%3A%20100%25%3B%20margin%3A%200%3B%20%7D%0A.bmw%20%7B%0A%20%20%20%20--bg%3A%20%230a0a0f%3B%20--surface%3A%20%231a1a28%3B%20--border%3A%20%232a2a3d%3B%20--text%3A%20%23e8e8f0%3B%20--muted%3A%20%239a9ab0%3B%0A%20%20%20%20--accent%3A%20%237c5cfc%3B%20--up%3A%20%234cdb8a%3B%20--down%3A%20%23fc5c5c%3B%0A%20%20%20%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%20height%3A%20100%25%3B%20box-sizing%3A%20border-box%3B%0A%20%20%20%20background%3A%20var%28--bg%29%3B%20color%3A%20var%28--text%29%3B%0A%20%20%20%20font%3A%2013px%2F1.4%20Inter%2C%20system-ui%2C%20-apple-system%2C%20%22Segoe%20UI%22%2C%20Roboto%2C%20sans-serif%3B%0A%7D%0A%40media%20%28prefers-color-scheme%3A%20light%29%20%7B%0A%20%20%20%20.bmw%20%7B%0A%20%20%20%20%20%20%20%20--bg%3A%20%23f4f4fb%3B%20--surface%3A%20%23ffffff%3B%20--border%3A%20%23e2e2ef%3B%20--text%3A%20%231a1a2e%3B%20--muted%3A%20%23555570%3B%0A%20%20%20%20%20%20%20%20--accent%3A%20%236a4ce0%3B%20--up%3A%20%232aaa66%3B%20--down%3A%20%23d94444%3B%0A%20%20%20%20%7D%0A%7D%0A.bmw%20%2A%2C%20.bmw%20%2A%3A%3Abefore%2C%20.bmw%20%2A%3A%3Aafter%20%7B%20box-sizing%3A%20inherit%3B%20%7D%0A.bmw-header%20%7B%0A%20%20%20%20display%3A%20flex%3B%20align-items%3A%20center%3B%20gap%3A%208px%3B%20padding%3A%208px%2010px%3B%0A%20%20%20%20background%3A%20var%28--surface%29%3B%20border-bottom%3A%201px%20solid%20var%28--border%29%3B%0A%7D%0A.bmw-title%20%7B%20flex%3A%201%3B%20font-weight%3A%20600%3B%20white-space%3A%20nowrap%3B%20overflow%3A%20hidden%3B%20text-overflow%3A%20ellipsis%3B%20%7D%0A.bmw-updated%20%7B%20color%3A%20var%28--muted%29%3B%20font-size%3A%2011px%3B%20font-variant-numeric%3A%20tabular-nums%3B%20%7D%0A.bmw-dot%20%7B%20flex%3A%20none%3B%20width%3A%208px%3B%20height%3A%208px%3B%20border-radius%3A%2050%25%3B%20background%3A%20var%28--muted%29%3B%20%7D%0A.bmw-dot%5Bdata-state%3D%22ok%22%5D%20%7B%20background%3A%20var%28--up%29%3B%20%7D%0A.bmw-dot%5Bdata-state%3D%22error%22%5D%20%7B%20background%3A%20var%28--down%29%3B%20%7D%0A.bmw-dot%5Bdata-state%3D%22loading%22%5D%20%7B%20background%3A%20var%28--accent%29%3B%20animation%3A%20bmw-pulse%201s%20ease-in-out%20infinite%3B%20%7D%0A%40keyframes%20bmw-pulse%20%7B%2050%25%20%7B%20opacity%3A%200.3%3B%20%7D%20%7D%0A%40media%20%28prefers-reduced-motion%3A%20reduce%29%20%7B%20.bmw-dot%20%7B%20animation%3A%20none%20%21important%3B%20%7D%20%7D%0A.bmw-icon%20%7B%0A%20%20%20%20all%3A%20unset%3B%20cursor%3A%20pointer%3B%20display%3A%20grid%3B%20place-items%3A%20center%3B%0A%20%20%20%20width%3A%2022px%3B%20height%3A%2022px%3B%20border-radius%3A%206px%3B%20color%3A%20var%28--muted%29%3B%0A%7D%0A.bmw-icon%3Ahover%20%7B%20background%3A%20var%28--border%29%3B%20color%3A%20var%28--text%29%3B%20%7D%0A.bmw-icon%3Afocus-visible%20%7B%20outline%3A%202px%20solid%20var%28--accent%29%3B%20%7D%0A.bmw-error%20%7B%0A%20%20%20%20margin%3A%200%3B%20padding%3A%208px%2010px%3B%20font-size%3A%2012px%3B%20color%3A%20var%28--down%29%3B%0A%20%20%20%20background%3A%20color-mix%28in%20srgb%2C%20var%28--down%29%2014%25%2C%20transparent%29%3B%20border-bottom%3A%201px%20solid%20var%28--border%29%3B%0A%7D%0A.bmw-error%5Bhidden%5D%20%7B%20display%3A%20none%3B%20%7D%0A.bmw-body%20%7B%20flex%3A%201%3B%20overflow%3A%20auto%3B%20padding%3A%2010px%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%20gap%3A%2012px%3B%20%7D%0A.bmw-footer%20%7B%20padding%3A%208px%2010px%3B%20border-top%3A%201px%20solid%20var%28--border%29%3B%20background%3A%20var%28--surface%29%3B%20%7D%0A.bmw-footer%3Aempty%20%7B%20display%3A%20none%3B%20%7D%0A%0A%2F%2A%20Building%20blocks%20for%20the%20site%20renderers.%20%2A%2F%0A.bmw-section-title%20%7B%0A%20%20%20%20margin%3A%200%200%204px%3B%20font-size%3A%2011px%3B%20font-weight%3A%20600%3B%20letter-spacing%3A%200.06em%3B%0A%20%20%20%20text-transform%3A%20uppercase%3B%20color%3A%20var%28--muted%29%3B%0A%7D%0A.bmw-list%20%7B%20list-style%3A%20none%3B%20margin%3A%200%3B%20padding%3A%200%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%20gap%3A%204px%3B%20%7D%0A.bmw-row%20%7B%0A%20%20%20%20display%3A%20flex%3B%20align-items%3A%20baseline%3B%20gap%3A%208px%3B%20padding%3A%206px%208px%3B%0A%20%20%20%20background%3A%20var%28--surface%29%3B%20border%3A%201px%20solid%20var%28--border%29%3B%20border-radius%3A%208px%3B%0A%7D%0Abutton.bmw-row%20%7B%20width%3A%20100%25%3B%20font%3A%20inherit%3B%20color%3A%20inherit%3B%20text-align%3A%20left%3B%20cursor%3A%20pointer%3B%20%7D%0Abutton.bmw-row%3Ahover%20%7B%20border-color%3A%20var%28--accent%29%3B%20%7D%0Abutton.bmw-row%3Afocus-visible%20%7B%20outline%3A%202px%20solid%20var%28--accent%29%3B%20outline-offset%3A%201px%3B%20%7D%0A.bmw-item%20%7B%20display%3A%20flex%3B%20align-items%3A%20center%3B%20gap%3A%204px%3B%20%7D%0A.bmw-item%20%3E%20.bmw-row%20%7B%20flex%3A%201%3B%20min-width%3A%200%3B%20%7D%0A.bmw-link%20%7B%0A%20%20%20%20all%3A%20unset%3B%20cursor%3A%20pointer%3B%20font-size%3A%2011px%3B%20color%3A%20var%28--accent%29%3B%20text-decoration%3A%20underline%3B%0A%7D%0A.bmw-link%3Afocus-visible%20%7B%20outline%3A%202px%20solid%20var%28--accent%29%3B%20%7D%0A.bmw-row-main%20%7B%20flex%3A%201%3B%20min-width%3A%200%3B%20overflow%3A%20hidden%3B%20white-space%3A%20nowrap%3B%20text-overflow%3A%20ellipsis%3B%20%7D%0A.bmw-sub%20%7B%20display%3A%20block%3B%20font-size%3A%2011px%3B%20color%3A%20var%28--muted%29%3B%20overflow%3A%20hidden%3B%20text-overflow%3A%20ellipsis%3B%20%7D%0A.bmw-num%20%7B%20font-variant-numeric%3A%20tabular-nums%3B%20text-align%3A%20right%3B%20white-space%3A%20nowrap%3B%20%7D%0A.bmw-up%20%7B%20color%3A%20var%28--up%29%3B%20%7D%0A.bmw-down%20%7B%20color%3A%20var%28--down%29%3B%20%7D%0A.bmw-muted%20%7B%20color%3A%20var%28--muted%29%3B%20%7D%0A.bmw-badge%20%7B%0A%20%20%20%20display%3A%20inline-block%3B%20padding%3A%201px%208px%3B%20font-size%3A%2011px%3B%20border-radius%3A%20999px%3B%0A%20%20%20%20border%3A%201px%20solid%20var%28--border%29%3B%20color%3A%20var%28--muted%29%3B%0A%7D%0A.bmw-badge%5Bdata-tone%3D%22up%22%5D%20%7B%20color%3A%20var%28--up%29%3B%20border-color%3A%20currentColor%3B%20%7D%0A.bmw-badge%5Bdata-tone%3D%22down%22%5D%20%7B%20color%3A%20var%28--down%29%3B%20border-color%3A%20currentColor%3B%20%7D%0A.bmw-badge%5Bdata-tone%3D%22accent%22%5D%20%7B%20color%3A%20var%28--accent%29%3B%20border-color%3A%20currentColor%3B%20%7D%0A.bmw-attention%20%7B%20animation%3A%20bmw-flash%200.8s%20ease-in-out%204%3B%20%7D%0A%40keyframes%20bmw-flash%20%7B%2050%25%20%7B%20background%3A%20color-mix%28in%20srgb%2C%20var%28--up%29%2025%25%2C%20var%28--surface%29%29%3B%20%7D%20%7D%0A%40media%20%28prefers-reduced-motion%3A%20reduce%29%20%7B%20.bmw-attention%20%7B%20animation%3A%20none%3B%20%7D%20%7D%0A.bmw-clamp%20%7B%20display%3A%20-webkit-box%3B%20-webkit-line-clamp%3A%204%3B%20-webkit-box-orient%3A%20vertical%3B%20overflow%3A%20hidden%3B%20margin%3A%200%3B%20%7D%0A.bmw-form%20%7B%20display%3A%20flex%3B%20gap%3A%206px%3B%20%7D%0A.bmw-input%20%7B%0A%20%20%20%20flex%3A%201%3B%20min-width%3A%200%3B%20padding%3A%204px%208px%3B%20font%3A%20inherit%3B%20color%3A%20var%28--text%29%3B%0A%20%20%20%20background%3A%20var%28--bg%29%3B%20border%3A%201px%20solid%20var%28--border%29%3B%20border-radius%3A%206px%3B%0A%7D%0A.bmw-input%3Afocus%20%7B%20outline%3A%202px%20solid%20var%28--accent%29%3B%20outline-offset%3A%20-1px%3B%20%7D%0A.bmw-button%20%7B%0A%20%20%20%20padding%3A%204px%2010px%3B%20font%3A%20inherit%3B%20font-weight%3A%20500%3B%20cursor%3A%20pointer%3B%0A%20%20%20%20color%3A%20%23fff%3B%20background%3A%20var%28--accent%29%3B%20border%3A%200%3B%20border-radius%3A%206px%3B%0A%7D%0A%60%3Bvar%20A%3De%3D%3E%28t%2Cn%3D%7B%7D%2C...o%29%3D%3E%7Blet%20r%3De.createElement%28t%29%3Bfor%28let%5Ba%2Ci%5Dof%20Object.entries%28n%3F%3F%7B%7D%29%29i%3D%3Dnull%7C%7Ci%3D%3D%3D%211%7C%7C%28a.startsWith%28%22on%22%29%3Fr.addEventListener%28a.slice%282%29.toLowerCase%28%29%2Ci%29%3Aa%3D%3D%3D%22class%22%3Fr.className%3Di%3Ar.setAttribute%28a%2Ci%3D%3D%3D%210%3F%22%22%3AString%28i%29%29%29%3Blet%20l%3Do.flat%281%2F0%29.filter%28a%3D%3Ea%21%3Dnull%26%26a%21%3D%3D%211%29%3Breturn%20r.append%28...l.map%28a%3D%3Etypeof%20a%3D%3D%22object%22%3Fa%3AString%28a%29%29%29%2Cr%7D%2Ch%3D%28e%2Ct%29%3D%3E%7Blet%20n%3Dnew%20t.CSSStyleSheet%3Bn.replaceSync%28%24%29%2Ce.adoptedStyleSheets%3D%5Bn%5D%7D%2CM%3Dasync%20e%3D%3E%7Blet%20t%3Dawait%20window.documentPictureInPicture.requestWindow%28f%29%3Breturn%20t.document.title%3De%2Ch%28t.document%2Ct%29%2C%7Bmode%3A%22pip%22%2Cdoc%3At.document%2Cmount%3At.document.body%2Cclose%3A%28%29%3D%3Et.close%28%29%2ConClosed%3An%3D%3Et.addEventListener%28%22pagehide%22%2Cn%2C%7Bonce%3A%210%7D%29%7D%7D%2CO%3D%28%29%3D%3E%7Blet%20e%3Ddocument.createElement%28%22div%22%29%3BObject.assign%28e.style%2C%7Bposition%3A%22fixed%22%2Cright%3A%2216px%22%2Cbottom%3A%2216px%22%2Cwidth%3A%60%24%7Bf.width%7Dpx%60%2Cheight%3A%60%24%7Bf.height%7Dpx%60%2CzIndex%3A%222147483647%22%2CborderRadius%3A%2212px%22%2Coverflow%3A%22hidden%22%2CboxShadow%3A%220%2012px%2040px%20rgba%280%2C%200%2C%200%2C%200.35%29%22%7D%29%3Blet%20t%3De.attachShadow%28%7Bmode%3A%22open%22%7D%29%3Bh%28t%2Cwindow%29%3Blet%20n%3Ddocument.createElement%28%22div%22%29%3Bt.append%28n%29%2Cdocument.documentElement.append%28e%29%3Blet%20o%3D%5B%5D%3Breturn%7Bmode%3A%22panel%22%2Cdoc%3Adocument%2Cmount%3An%2Cclose%3A%28%29%3D%3E%7Be.remove%28%29%2Co.forEach%28r%3D%3Er%28%29%29%7D%2ConClosed%3Ar%3D%3Eo.push%28r%29%7D%7D%2CI%3Dasync%20e%3D%3E%7Bif%28%22documentPictureInPicture%22in%20window%29try%7Breturn%20await%20M%28e%29%7Dcatch%28t%29%7Bconsole.warn%28%22%5Bbookmarklet-widget%5D%20Picture-in-Picture%20refused%2C%20using%20an%20in-page%20panel%22%2Ct%29%7Dreturn%20O%28%29%7D%2CP%3De%3D%3Ee.toLocaleTimeString%28%5B%5D%2C%7Bhour%3A%222-digit%22%2Cminute%3A%222-digit%22%2Csecond%3A%222-digit%22%7D%29%2Cx%3Dasync%20e%3D%3E%7Blet%20t%3Dwindow%5BL%5D%3F%3F%3D%7B%7D%3Bif%28t%5Be.id%5D%29%7Bt%5Be.id%5D.close%28%29%3Breturn%7Dif%28%21e.host.test%28location.hostname%29%29%7Bwindow.alert%28%60This%20widget%20runs%20on%20%24%7Be.homeUrl%7D%0AOpen%20it%20there%2C%20then%20click%20the%20bookmark%20again.%60%29%3Breturn%7Dlet%20n%3Dawait%20I%28e.title%29%3Bt%5Be.id%5D%3Dn%3Blet%20o%3DA%28n.doc%29%2Cr%3Do%28%22span%22%2C%7Bclass%3A%22bmw-dot%22%2C%22data-state%22%3A%22loading%22%7D%29%2Cl%3Do%28%22span%22%2C%7Bclass%3A%22bmw-updated%22%7D%2C%22loading%E2%80%A6%22%29%2Ca%3Do%28%22p%22%2C%7Bclass%3A%22bmw-error%22%2Crole%3A%22alert%22%2Chidden%3A%210%7D%29%2Ci%3Do%28%22main%22%2C%7Bclass%3A%22bmw-body%22%2C%22aria-live%22%3A%22polite%22%7D%29%2Cg%3Do%28%22footer%22%2C%7Bclass%3A%22bmw-footer%22%7D%29%2Cu%3D0%2Cm%3D0%2Cp%3D%211%2Cb%3D%211%2Cd%3D%211%2CC%3D%28%29%3D%3E%7Blet%20w%3DMath.min%28e.intervalMs%2A2%2A%2Am%2C3e5%29%3Bu%3DsetTimeout%28%28%29%3D%3Es%28%7Bmanual%3A%211%7D%29%2Cw%29%7D%2Cs%3Dasync%28%7Bmanual%3Aw%3D%210%7D%3D%7B%7D%29%3D%3E%7Bif%28clearTimeout%28u%29%2C%21d%29%7Bif%28p%29%7Bb%3D%210%3Breturn%7Dp%3D%210%2Cr.dataset.state%3D%22loading%22%3Btry%7Blet%20c%3Dawait%20e.fetchState%28%7Bmanual%3Aw%7D%29%3Bif%28d%29return%3Bi.replaceChildren%28...%5Be.render%28c%2C%7Bh%3Ao%2Crefresh%3As%7D%29%5D.flat%28%29%29%2Cm%3D0%2Ca.hidden%3D%210%2Cr.dataset.state%3D%22ok%22%2Cl.textContent%3DP%28new%20Date%29%7Dcatch%28c%29%7Bm%2B%3D1%2Cconsole.error%28%60%5Bbookmarklet-widget%3A%24%7Be.id%7D%5D%60%2Cc%29%2Ca.textContent%3De.describeError%3F.%28c%29%3F%3Fc.message%2Ca.hidden%3D%211%2Cr.dataset.state%3D%22error%22%7Dfinally%7Bp%3D%211%7Dif%28%21d%29%7Bif%28b%29%7Bb%3D%211%2Cs%28%7Bmanual%3A%211%7D%29%3Breturn%7DC%28%29%7D%7D%7D%2CT%3Do%28%22header%22%2C%7Bclass%3A%22bmw-header%22%7D%2Cr%2Co%28%22span%22%2C%7Bclass%3A%22bmw-title%22%7D%2Ce.title%29%2Cl%2Co%28%22button%22%2C%7Bclass%3A%22bmw-icon%22%2Ctitle%3A%22Refresh%20now%22%2C%22aria-label%22%3A%22Refresh%22%2Conclick%3A%28%29%3D%3Es%28%29%7D%2C%22%E2%86%BB%22%29%2Co%28%22button%22%2C%7Bclass%3A%22bmw-icon%22%2Ctitle%3A%22Close%22%2C%22aria-label%22%3A%22Close%22%2Conclick%3An.close%7D%2C%22%E2%9C%95%22%29%29%3Be.footer%26%26g.append%28...%5Be.footer%28%7Bh%3Ao%2Crefresh%3As%7D%29%5D.flat%28%29%29%2Cn.mount.classList.add%28%22bmw%22%29%2Cn.mount.append%28T%2Ca%2Ci%2Cg%29%3Blet%20E%3De.subscribe%3F.%28%28%29%3D%3Es%28%7Bmanual%3A%211%7D%29%29%3Bn.onClosed%28%28%29%3D%3E%7Bd%3D%210%2CclearTimeout%28u%29%2CE%3F.%28%29%2Cdelete%20t%5Be.id%5D%7D%29%2Cawait%20s%28%29%7D%3Bvar%20_%3D%22Untitled%20chat%22%2Cv%3D280%2CF%3D400%2CW%3D5e3%2Cz%3De%3D%3Ee.length%3Ev%3F%60%24%7Be.slice%280%2Cv%29%7D%E2%80%A6%60%3Ae%2CD%3De%3D%3E%7Blet%20t%3Ddocument.querySelectorAll%28e.responses%29%2Cn%3Dt%5Bt.length-1%5D%2Co%3De.text%3F%5B...n%3F.querySelectorAll%28e.text%29%3F%3F%5B%5D%5D.pop%28%29%3An%2Cr%3D%21%21document.querySelector%28e.generating%29%3Breturn%7Bpath%3Alocation.pathname%2CinChat%3Ae.chatPath.test%28location.pathname%29%7C%7Ct.length%3E0%7C%7Cr%2Ctitle%3Ae.readTitle%28%29%7C%7C_%2Canswers%3At.length%2Cgenerating%3Ar%2Csnippet%3Az%28o%3F.innerText.trim%28%29%3F%3F%22%22%29%7D%7D%2CR%3D%28%29%3D%3E%7Blet%20e%3D%7Bpath%3Anull%2CgeneratingSince%3Anull%2CfinishedAt%3Anull%2CtookMs%3Anull%2Cunseen%3A%211%7D%2Ct%3Dn%3D%3EObject.assign%28e%2C%7Bpath%3An%2CgeneratingSince%3Anull%2CfinishedAt%3Anull%2CtookMs%3Anull%2Cunseen%3A%211%7D%29%3Breturn%20n%3D%3E%7Bn.path%21%3D%3De.path%26%26t%28n.path%29%3Blet%20o%3DDate.now%28%29%3Breturn%20n.generating%26%26e.generatingSince%3D%3D%3Dnull%3FObject.assign%28e%2C%7BgeneratingSince%3Ao%2Cunseen%3A%211%7D%29%3A%21n.generating%26%26e.generatingSince%21%3D%3Dnull%26%26Object.assign%28e%2C%7BfinishedAt%3Ao%2CtookMs%3Ao-e.generatingSince%2CgeneratingSince%3Anull%2Cunseen%3Adocument.hidden%7D%29%2Cdocument.hidden%7C%7C%28e.unseen%3D%211%29%2C%7B...n%2C...e%7D%7D%7D%2CU%3De%3D%3E%7Blet%20t%3D0%2Cn%3D%28%29%3D%3E%7Bt%7C%7C%28t%3DsetTimeout%28%28%29%3D%3E%7Bt%3D0%2Ce%28%29%7D%2CF%29%29%7D%2Co%3Dnew%20MutationObserver%28n%29%3Breturn%20o.observe%28document.body%2C%7BchildList%3A%210%2Csubtree%3A%210%2CcharacterData%3A%210%7D%29%2Cdocument.addEventListener%28%22visibilitychange%22%2Cn%29%2C%28%29%3D%3E%7Bo.disconnect%28%29%2Cdocument.removeEventListener%28%22visibilitychange%22%2Cn%29%2CclearTimeout%28t%29%7D%7D%2Cy%3De%3D%3E%7Blet%20t%3DMath.round%28e%2F1e3%29%3Breturn%20t%3C60%3F%60%24%7Bt%7Ds%60%3A%60%24%7BMath.floor%28t%2F60%29%7Dm%20%24%7Bt%2560%7Ds%60%7D%2CB%3D%28e%2Ct%29%3D%3Et.generating%3Fe%28%22span%22%2C%7Bclass%3A%22bmw-badge%22%2C%22data-tone%22%3A%22accent%22%7D%2C%60Generating%E2%80%A6%20%24%7By%28Date.now%28%29-t.generatingSince%29%7D%60%29%3At.unseen%3Fe%28%22span%22%2C%7Bclass%3A%22bmw-badge%22%2C%22data-tone%22%3A%22up%22%7D%2C%22%E2%9C%93%20Answer%20ready%22%29%3Ae%28%22span%22%2C%7Bclass%3A%22bmw-badge%22%7D%2C%22Idle%22%29%2CG%3De%3D%3Ee.generating%3F%22Still%20writing.%20Go%20do%20something%20else%2C%20this%20window%20will%20tell%20you.%22%3Ae.finishedAt%3F%60Finished%20%24%7Bnew%20Date%28e.finishedAt%29.toLocaleTimeString%28%5B%5D%2C%7Bhour%3A%222-digit%22%2Cminute%3A%222-digit%22%7D%29%7D%2C%20took%20%24%7By%28e.tookMs%29%7D.%60%3A%60%24%7Be.answers%7D%20answer%28s%29%20in%20this%20chat.%60%2CN%3De%3D%3E%28t%2C%7Bh%3An%7D%29%3D%3Et.inChat%3F%5Bn%28%22section%22%2C%7Bclass%3A%60bmw-row%24%7Bt.unseen%3F%22%20bmw-attention%22%3A%22%22%7D%60%7D%2Cn%28%22span%22%2C%7Bclass%3A%22bmw-row-main%22%7D%2Cn%28%22strong%22%2C%7B%7D%2Ct.title%29%2Cn%28%22span%22%2C%7Bclass%3A%22bmw-sub%22%7D%2CG%28t%29%29%29%2CB%28n%2Ct%29%29%2Ct.snippet%26%26n%28%22section%22%2C%7B%7D%2Cn%28%22p%22%2C%7Bclass%3A%22bmw-section-title%22%7D%2Ct.generating%3F%22Writing%22%3A%22Latest%20answer%22%29%2Cn%28%22p%22%2C%7Bclass%3A%22bmw-clamp%22%7D%2Ct.snippet%29%29%5D.filter%28Boolean%29%3An%28%22p%22%2C%7Bclass%3A%22bmw-muted%22%7D%2C%60Open%20or%20start%20a%20chat%20in%20the%20%24%7Be%7D%20tab%20and%20its%20status%20shows%20up%20here.%60%29%2Ck%3De%3D%3E%7Blet%20t%3DR%28%29%3Breturn%20x%28%7Bid%3Ae.id%2Ctitle%3A%60%24%7Be.name%7D%20%C2%B7%20status%60%2CintervalMs%3AW%2Chost%3Ae.host%2ChomeUrl%3Ae.homeUrl%2CfetchState%3Aasync%28%29%3D%3Et%28D%28e%29%29%2Crender%3AN%28e.name%29%2Csubscribe%3AU%7D%29.catch%28n%3D%3Econsole.error%28%60%5Bbookmarklet-widget%3A%24%7Be.id%7D%5D%20failed%20to%20start%60%2Cn%29%29%7D%3Bvar%20S%3D%2F%20-%20Google%20Gemini%24%2F%3Bk%28%7Bid%3A%22gemini-status%22%2Cname%3A%22Gemini%22%2Chost%3A%2F%5Egemini%5C.google%5C.com%24%2F%2ChomeUrl%3A%22https%3A%2F%2Fgemini.google.com%2Fapp%22%2Cresponses%3A%22model-response%22%2Ctext%3A%22message-content%22%2Cgenerating%3A%27button%5Baria-label%2A%3D%22Stop%22%20i%5D%27%2CchatPath%3A%2F%5E%5C%2Fapp%5C%2F%5B0-9a-f%5D%2B%2F%2CreadTitle%3A%28%29%3D%3ES.test%28document.title%29%3Fdocument.title.replace%28S%2C%22%22%29%3A%22%22%7D%29%3B%7D%29%28%29%3B">✨ Gemini status</a><p>On gemini.google.com. Whether the open chat is still answering, how long it took, and the start of the reply. Flashes when an answer lands while you&#x27;re in another tab.</p></li>
-      <li class="card"><a class="bookmarklet" href="javascript:%28%28%29%3D%3E%7Bvar%20E%3D%22__bookmarkletWidgets%22%3Bvar%20f%3D%7Bwidth%3A340%2Cheight%3A440%7D%2CL%3D%60%0Ahtml%2C%20body%20%7B%20height%3A%20100%25%3B%20margin%3A%200%3B%20%7D%0A.bmw%20%7B%0A%20%20%20%20--bg%3A%20%230a0a0f%3B%20--surface%3A%20%231a1a28%3B%20--border%3A%20%232a2a3d%3B%20--text%3A%20%23e8e8f0%3B%20--muted%3A%20%239a9ab0%3B%0A%20%20%20%20--accent%3A%20%237c5cfc%3B%20--up%3A%20%234cdb8a%3B%20--down%3A%20%23fc5c5c%3B%0A%20%20%20%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%20height%3A%20100%25%3B%20box-sizing%3A%20border-box%3B%0A%20%20%20%20background%3A%20var%28--bg%29%3B%20color%3A%20var%28--text%29%3B%0A%20%20%20%20font%3A%2013px%2F1.4%20Inter%2C%20system-ui%2C%20-apple-system%2C%20%22Segoe%20UI%22%2C%20Roboto%2C%20sans-serif%3B%0A%7D%0A%40media%20%28prefers-color-scheme%3A%20light%29%20%7B%0A%20%20%20%20.bmw%20%7B%0A%20%20%20%20%20%20%20%20--bg%3A%20%23f4f4fb%3B%20--surface%3A%20%23ffffff%3B%20--border%3A%20%23e2e2ef%3B%20--text%3A%20%231a1a2e%3B%20--muted%3A%20%23555570%3B%0A%20%20%20%20%20%20%20%20--accent%3A%20%236a4ce0%3B%20--up%3A%20%232aaa66%3B%20--down%3A%20%23d94444%3B%0A%20%20%20%20%7D%0A%7D%0A.bmw%20%2A%2C%20.bmw%20%2A%3A%3Abefore%2C%20.bmw%20%2A%3A%3Aafter%20%7B%20box-sizing%3A%20inherit%3B%20%7D%0A.bmw-header%20%7B%0A%20%20%20%20display%3A%20flex%3B%20align-items%3A%20center%3B%20gap%3A%208px%3B%20padding%3A%208px%2010px%3B%0A%20%20%20%20background%3A%20var%28--surface%29%3B%20border-bottom%3A%201px%20solid%20var%28--border%29%3B%0A%7D%0A.bmw-title%20%7B%20flex%3A%201%3B%20font-weight%3A%20600%3B%20white-space%3A%20nowrap%3B%20overflow%3A%20hidden%3B%20text-overflow%3A%20ellipsis%3B%20%7D%0A.bmw-updated%20%7B%20color%3A%20var%28--muted%29%3B%20font-size%3A%2011px%3B%20font-variant-numeric%3A%20tabular-nums%3B%20%7D%0A.bmw-dot%20%7B%20flex%3A%20none%3B%20width%3A%208px%3B%20height%3A%208px%3B%20border-radius%3A%2050%25%3B%20background%3A%20var%28--muted%29%3B%20%7D%0A.bmw-dot%5Bdata-state%3D%22ok%22%5D%20%7B%20background%3A%20var%28--up%29%3B%20%7D%0A.bmw-dot%5Bdata-state%3D%22error%22%5D%20%7B%20background%3A%20var%28--down%29%3B%20%7D%0A.bmw-dot%5Bdata-state%3D%22loading%22%5D%20%7B%20background%3A%20var%28--accent%29%3B%20animation%3A%20bmw-pulse%201s%20ease-in-out%20infinite%3B%20%7D%0A%40keyframes%20bmw-pulse%20%7B%2050%25%20%7B%20opacity%3A%200.3%3B%20%7D%20%7D%0A%40media%20%28prefers-reduced-motion%3A%20reduce%29%20%7B%20.bmw-dot%20%7B%20animation%3A%20none%20%21important%3B%20%7D%20%7D%0A.bmw-icon%20%7B%0A%20%20%20%20all%3A%20unset%3B%20cursor%3A%20pointer%3B%20display%3A%20grid%3B%20place-items%3A%20center%3B%0A%20%20%20%20width%3A%2022px%3B%20height%3A%2022px%3B%20border-radius%3A%206px%3B%20color%3A%20var%28--muted%29%3B%0A%7D%0A.bmw-icon%3Ahover%20%7B%20background%3A%20var%28--border%29%3B%20color%3A%20var%28--text%29%3B%20%7D%0A.bmw-icon%3Afocus-visible%20%7B%20outline%3A%202px%20solid%20var%28--accent%29%3B%20%7D%0A.bmw-error%20%7B%0A%20%20%20%20margin%3A%200%3B%20padding%3A%208px%2010px%3B%20font-size%3A%2012px%3B%20color%3A%20var%28--down%29%3B%0A%20%20%20%20background%3A%20color-mix%28in%20srgb%2C%20var%28--down%29%2014%25%2C%20transparent%29%3B%20border-bottom%3A%201px%20solid%20var%28--border%29%3B%0A%7D%0A.bmw-error%5Bhidden%5D%20%7B%20display%3A%20none%3B%20%7D%0A.bmw-body%20%7B%20flex%3A%201%3B%20overflow%3A%20auto%3B%20padding%3A%2010px%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%20gap%3A%2012px%3B%20%7D%0A.bmw-footer%20%7B%20padding%3A%208px%2010px%3B%20border-top%3A%201px%20solid%20var%28--border%29%3B%20background%3A%20var%28--surface%29%3B%20%7D%0A.bmw-footer%3Aempty%20%7B%20display%3A%20none%3B%20%7D%0A%0A%2F%2A%20Building%20blocks%20for%20the%20site%20renderers.%20%2A%2F%0A.bmw-section-title%20%7B%0A%20%20%20%20margin%3A%200%200%204px%3B%20font-size%3A%2011px%3B%20font-weight%3A%20600%3B%20letter-spacing%3A%200.06em%3B%0A%20%20%20%20text-transform%3A%20uppercase%3B%20color%3A%20var%28--muted%29%3B%0A%7D%0A.bmw-list%20%7B%20list-style%3A%20none%3B%20margin%3A%200%3B%20padding%3A%200%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%20gap%3A%204px%3B%20%7D%0A.bmw-row%20%7B%0A%20%20%20%20display%3A%20flex%3B%20align-items%3A%20baseline%3B%20gap%3A%208px%3B%20padding%3A%206px%208px%3B%0A%20%20%20%20background%3A%20var%28--surface%29%3B%20border%3A%201px%20solid%20var%28--border%29%3B%20border-radius%3A%208px%3B%0A%7D%0Abutton.bmw-row%20%7B%20width%3A%20100%25%3B%20font%3A%20inherit%3B%20color%3A%20inherit%3B%20text-align%3A%20left%3B%20cursor%3A%20pointer%3B%20%7D%0Abutton.bmw-row%3Ahover%20%7B%20border-color%3A%20var%28--accent%29%3B%20%7D%0Abutton.bmw-row%3Afocus-visible%20%7B%20outline%3A%202px%20solid%20var%28--accent%29%3B%20outline-offset%3A%201px%3B%20%7D%0A.bmw-item%20%7B%20display%3A%20flex%3B%20align-items%3A%20center%3B%20gap%3A%204px%3B%20%7D%0A.bmw-item%20%3E%20.bmw-row%20%7B%20flex%3A%201%3B%20min-width%3A%200%3B%20%7D%0A.bmw-link%20%7B%0A%20%20%20%20all%3A%20unset%3B%20cursor%3A%20pointer%3B%20font-size%3A%2011px%3B%20color%3A%20var%28--accent%29%3B%20text-decoration%3A%20underline%3B%0A%7D%0A.bmw-link%3Afocus-visible%20%7B%20outline%3A%202px%20solid%20var%28--accent%29%3B%20%7D%0A.bmw-row-main%20%7B%20flex%3A%201%3B%20min-width%3A%200%3B%20overflow%3A%20hidden%3B%20white-space%3A%20nowrap%3B%20text-overflow%3A%20ellipsis%3B%20%7D%0A.bmw-sub%20%7B%20display%3A%20block%3B%20font-size%3A%2011px%3B%20color%3A%20var%28--muted%29%3B%20overflow%3A%20hidden%3B%20text-overflow%3A%20ellipsis%3B%20%7D%0A.bmw-num%20%7B%20font-variant-numeric%3A%20tabular-nums%3B%20text-align%3A%20right%3B%20white-space%3A%20nowrap%3B%20%7D%0A.bmw-up%20%7B%20color%3A%20var%28--up%29%3B%20%7D%0A.bmw-down%20%7B%20color%3A%20var%28--down%29%3B%20%7D%0A.bmw-muted%20%7B%20color%3A%20var%28--muted%29%3B%20%7D%0A.bmw-badge%20%7B%0A%20%20%20%20display%3A%20inline-block%3B%20padding%3A%201px%208px%3B%20font-size%3A%2011px%3B%20border-radius%3A%20999px%3B%0A%20%20%20%20border%3A%201px%20solid%20var%28--border%29%3B%20color%3A%20var%28--muted%29%3B%0A%7D%0A.bmw-badge%5Bdata-tone%3D%22up%22%5D%20%7B%20color%3A%20var%28--up%29%3B%20border-color%3A%20currentColor%3B%20%7D%0A.bmw-badge%5Bdata-tone%3D%22down%22%5D%20%7B%20color%3A%20var%28--down%29%3B%20border-color%3A%20currentColor%3B%20%7D%0A.bmw-badge%5Bdata-tone%3D%22accent%22%5D%20%7B%20color%3A%20var%28--accent%29%3B%20border-color%3A%20currentColor%3B%20%7D%0A.bmw-attention%20%7B%20animation%3A%20bmw-flash%200.8s%20ease-in-out%204%3B%20%7D%0A%40keyframes%20bmw-flash%20%7B%2050%25%20%7B%20background%3A%20color-mix%28in%20srgb%2C%20var%28--up%29%2025%25%2C%20var%28--surface%29%29%3B%20%7D%20%7D%0A%40media%20%28prefers-reduced-motion%3A%20reduce%29%20%7B%20.bmw-attention%20%7B%20animation%3A%20none%3B%20%7D%20%7D%0A.bmw-clamp%20%7B%20display%3A%20-webkit-box%3B%20-webkit-line-clamp%3A%204%3B%20-webkit-box-orient%3A%20vertical%3B%20overflow%3A%20hidden%3B%20margin%3A%200%3B%20%7D%0A.bmw-form%20%7B%20display%3A%20flex%3B%20gap%3A%206px%3B%20%7D%0A.bmw-input%20%7B%0A%20%20%20%20flex%3A%201%3B%20min-width%3A%200%3B%20padding%3A%204px%208px%3B%20font%3A%20inherit%3B%20color%3A%20var%28--text%29%3B%0A%20%20%20%20background%3A%20var%28--bg%29%3B%20border%3A%201px%20solid%20var%28--border%29%3B%20border-radius%3A%206px%3B%0A%7D%0A.bmw-input%3Afocus%20%7B%20outline%3A%202px%20solid%20var%28--accent%29%3B%20outline-offset%3A%20-1px%3B%20%7D%0A.bmw-button%20%7B%0A%20%20%20%20padding%3A%204px%2010px%3B%20font%3A%20inherit%3B%20font-weight%3A%20500%3B%20cursor%3A%20pointer%3B%0A%20%20%20%20color%3A%20%23fff%3B%20background%3A%20var%28--accent%29%3B%20border%3A%200%3B%20border-radius%3A%206px%3B%0A%7D%0A%60%3Bvar%20%24%3De%3D%3E%28t%2Cn%3D%7B%7D%2C...o%29%3D%3E%7Blet%20r%3De.createElement%28t%29%3Bfor%28let%5Ba%2Ci%5Dof%20Object.entries%28n%3F%3F%7B%7D%29%29i%3D%3Dnull%7C%7Ci%3D%3D%3D%211%7C%7C%28a.startsWith%28%22on%22%29%3Fr.addEventListener%28a.slice%282%29.toLowerCase%28%29%2Ci%29%3Aa%3D%3D%3D%22class%22%3Fr.className%3Di%3Ar.setAttribute%28a%2Ci%3D%3D%3D%210%3F%22%22%3AString%28i%29%29%29%3Blet%20l%3Do.flat%281%2F0%29.filter%28a%3D%3Ea%21%3Dnull%26%26a%21%3D%3D%211%29%3Breturn%20r.append%28...l.map%28a%3D%3Etypeof%20a%3D%3D%22object%22%3Fa%3AString%28a%29%29%29%2Cr%7D%2Ch%3D%28e%2Ct%29%3D%3E%7Blet%20n%3Dnew%20t.CSSStyleSheet%3Bn.replaceSync%28L%29%2Ce.adoptedStyleSheets%3D%5Bn%5D%7D%2CA%3Dasync%20e%3D%3E%7Blet%20t%3Dawait%20window.documentPictureInPicture.requestWindow%28f%29%3Breturn%20t.document.title%3De%2Ch%28t.document%2Ct%29%2C%7Bmode%3A%22pip%22%2Cdoc%3At.document%2Cmount%3At.document.body%2Cclose%3A%28%29%3D%3Et.close%28%29%2ConClosed%3An%3D%3Et.addEventListener%28%22pagehide%22%2Cn%2C%7Bonce%3A%210%7D%29%7D%7D%2CM%3D%28%29%3D%3E%7Blet%20e%3Ddocument.createElement%28%22div%22%29%3BObject.assign%28e.style%2C%7Bposition%3A%22fixed%22%2Cright%3A%2216px%22%2Cbottom%3A%2216px%22%2Cwidth%3A%60%24%7Bf.width%7Dpx%60%2Cheight%3A%60%24%7Bf.height%7Dpx%60%2CzIndex%3A%222147483647%22%2CborderRadius%3A%2212px%22%2Coverflow%3A%22hidden%22%2CboxShadow%3A%220%2012px%2040px%20rgba%280%2C%200%2C%200%2C%200.35%29%22%7D%29%3Blet%20t%3De.attachShadow%28%7Bmode%3A%22open%22%7D%29%3Bh%28t%2Cwindow%29%3Blet%20n%3Ddocument.createElement%28%22div%22%29%3Bt.append%28n%29%2Cdocument.documentElement.append%28e%29%3Blet%20o%3D%5B%5D%3Breturn%7Bmode%3A%22panel%22%2Cdoc%3Adocument%2Cmount%3An%2Cclose%3A%28%29%3D%3E%7Be.remove%28%29%2Co.forEach%28r%3D%3Er%28%29%29%7D%2ConClosed%3Ar%3D%3Eo.push%28r%29%7D%7D%2CP%3Dasync%20e%3D%3E%7Bif%28%22documentPictureInPicture%22in%20window%29try%7Breturn%20await%20A%28e%29%7Dcatch%28t%29%7Bconsole.warn%28%22%5Bbookmarklet-widget%5D%20Picture-in-Picture%20refused%2C%20using%20an%20in-page%20panel%22%2Ct%29%7Dreturn%20M%28%29%7D%2CO%3De%3D%3Ee.toLocaleTimeString%28%5B%5D%2C%7Bhour%3A%222-digit%22%2Cminute%3A%222-digit%22%2Csecond%3A%222-digit%22%7D%29%2Cx%3Dasync%20e%3D%3E%7Blet%20t%3Dwindow%5BE%5D%3F%3F%3D%7B%7D%3Bif%28t%5Be.id%5D%29%7Bt%5Be.id%5D.close%28%29%3Breturn%7Dif%28%21e.host.test%28location.hostname%29%29%7Bwindow.alert%28%60This%20widget%20runs%20on%20%24%7Be.homeUrl%7D%0AOpen%20it%20there%2C%20then%20click%20the%20bookmark%20again.%60%29%3Breturn%7Dlet%20n%3Dawait%20P%28e.title%29%3Bt%5Be.id%5D%3Dn%3Blet%20o%3D%24%28n.doc%29%2Cr%3Do%28%22span%22%2C%7Bclass%3A%22bmw-dot%22%2C%22data-state%22%3A%22loading%22%7D%29%2Cl%3Do%28%22span%22%2C%7Bclass%3A%22bmw-updated%22%7D%2C%22loading%E2%80%A6%22%29%2Ca%3Do%28%22p%22%2C%7Bclass%3A%22bmw-error%22%2Crole%3A%22alert%22%2Chidden%3A%210%7D%29%2Ci%3Do%28%22main%22%2C%7Bclass%3A%22bmw-body%22%2C%22aria-live%22%3A%22polite%22%7D%29%2Cg%3Do%28%22footer%22%2C%7Bclass%3A%22bmw-footer%22%7D%29%2Cu%3D0%2Cm%3D0%2Cp%3D%211%2Cb%3D%211%2Cd%3D%211%2CS%3D%28%29%3D%3E%7Blet%20w%3DMath.min%28e.intervalMs%2A2%2A%2Am%2C3e5%29%3Bu%3DsetTimeout%28%28%29%3D%3Es%28%7Bmanual%3A%211%7D%29%2Cw%29%7D%2Cs%3Dasync%28%7Bmanual%3Aw%3D%210%7D%3D%7B%7D%29%3D%3E%7Bif%28clearTimeout%28u%29%2C%21d%29%7Bif%28p%29%7Bb%3D%210%3Breturn%7Dp%3D%210%2Cr.dataset.state%3D%22loading%22%3Btry%7Blet%20c%3Dawait%20e.fetchState%28%7Bmanual%3Aw%7D%29%3Bif%28d%29return%3Bi.replaceChildren%28...%5Be.render%28c%2C%7Bh%3Ao%2Crefresh%3As%7D%29%5D.flat%28%29%29%2Cm%3D0%2Ca.hidden%3D%210%2Cr.dataset.state%3D%22ok%22%2Cl.textContent%3DO%28new%20Date%29%7Dcatch%28c%29%7Bm%2B%3D1%2Cconsole.error%28%60%5Bbookmarklet-widget%3A%24%7Be.id%7D%5D%60%2Cc%29%2Ca.textContent%3De.describeError%3F.%28c%29%3F%3Fc.message%2Ca.hidden%3D%211%2Cr.dataset.state%3D%22error%22%7Dfinally%7Bp%3D%211%7Dif%28%21d%29%7Bif%28b%29%7Bb%3D%211%2Cs%28%7Bmanual%3A%211%7D%29%3Breturn%7DS%28%29%7D%7D%7D%2CC%3Do%28%22header%22%2C%7Bclass%3A%22bmw-header%22%7D%2Cr%2Co%28%22span%22%2C%7Bclass%3A%22bmw-title%22%7D%2Ce.title%29%2Cl%2Co%28%22button%22%2C%7Bclass%3A%22bmw-icon%22%2Ctitle%3A%22Refresh%20now%22%2C%22aria-label%22%3A%22Refresh%22%2Conclick%3A%28%29%3D%3Es%28%29%7D%2C%22%E2%86%BB%22%29%2Co%28%22button%22%2C%7Bclass%3A%22bmw-icon%22%2Ctitle%3A%22Close%22%2C%22aria-label%22%3A%22Close%22%2Conclick%3An.close%7D%2C%22%E2%9C%95%22%29%29%3Be.footer%26%26g.append%28...%5Be.footer%28%7Bh%3Ao%2Crefresh%3As%7D%29%5D.flat%28%29%29%2Cn.mount.classList.add%28%22bmw%22%29%2Cn.mount.append%28C%2Ca%2Ci%2Cg%29%3Blet%20T%3De.subscribe%3F.%28%28%29%3D%3Es%28%7Bmanual%3A%211%7D%29%29%3Bn.onClosed%28%28%29%3D%3E%7Bd%3D%210%2CclearTimeout%28u%29%2CT%3F.%28%29%2Cdelete%20t%5Be.id%5D%7D%29%2Cawait%20s%28%29%7D%3Bvar%20_%3D%22Untitled%20chat%22%2Cv%3D280%2CI%3D400%2CR%3D5e3%2CW%3De%3D%3Ee.length%3Ev%3F%60%24%7Be.slice%280%2Cv%29%7D%E2%80%A6%60%3Ae%2Cz%3De%3D%3E%7Blet%20t%3Ddocument.querySelectorAll%28e.responses%29%2Cn%3Dt%5Bt.length-1%5D%2Co%3De.text%3F%5B...n%3F.querySelectorAll%28e.text%29%3F%3F%5B%5D%5D.pop%28%29%3An%2Cr%3D%21%21document.querySelector%28e.generating%29%3Breturn%7Bpath%3Alocation.pathname%2CinChat%3Ae.chatPath.test%28location.pathname%29%7C%7Ct.length%3E0%7C%7Cr%2Ctitle%3Ae.readTitle%28%29%7C%7C_%2Canswers%3At.length%2Cgenerating%3Ar%2Csnippet%3AW%28o%3F.innerText.trim%28%29%3F%3F%22%22%29%7D%7D%2CB%3D%28%29%3D%3E%7Blet%20e%3D%7Bpath%3Anull%2CgeneratingSince%3Anull%2CfinishedAt%3Anull%2CtookMs%3Anull%2Cunseen%3A%211%7D%2Ct%3Dn%3D%3EObject.assign%28e%2C%7Bpath%3An%2CgeneratingSince%3Anull%2CfinishedAt%3Anull%2CtookMs%3Anull%2Cunseen%3A%211%7D%29%3Breturn%20n%3D%3E%7Bn.path%21%3D%3De.path%26%26t%28n.path%29%3Blet%20o%3DDate.now%28%29%3Breturn%20n.generating%26%26e.generatingSince%3D%3D%3Dnull%3FObject.assign%28e%2C%7BgeneratingSince%3Ao%2Cunseen%3A%211%7D%29%3A%21n.generating%26%26e.generatingSince%21%3D%3Dnull%26%26Object.assign%28e%2C%7BfinishedAt%3Ao%2CtookMs%3Ao-e.generatingSince%2CgeneratingSince%3Anull%2Cunseen%3Adocument.hidden%7D%29%2Cdocument.hidden%7C%7C%28e.unseen%3D%211%29%2C%7B...n%2C...e%7D%7D%7D%2CD%3De%3D%3E%7Blet%20t%3D0%2Cn%3D%28%29%3D%3E%7Bt%7C%7C%28t%3DsetTimeout%28%28%29%3D%3E%7Bt%3D0%2Ce%28%29%7D%2CI%29%29%7D%2Co%3Dnew%20MutationObserver%28n%29%3Breturn%20o.observe%28document.body%2C%7BchildList%3A%210%2Csubtree%3A%210%2CcharacterData%3A%210%7D%29%2Cdocument.addEventListener%28%22visibilitychange%22%2Cn%29%2C%28%29%3D%3E%7Bo.disconnect%28%29%2Cdocument.removeEventListener%28%22visibilitychange%22%2Cn%29%2CclearTimeout%28t%29%7D%7D%2Cy%3De%3D%3E%7Blet%20t%3DMath.round%28e%2F1e3%29%3Breturn%20t%3C60%3F%60%24%7Bt%7Ds%60%3A%60%24%7BMath.floor%28t%2F60%29%7Dm%20%24%7Bt%2560%7Ds%60%7D%2CF%3D%28e%2Ct%29%3D%3Et.generating%3Fe%28%22span%22%2C%7Bclass%3A%22bmw-badge%22%2C%22data-tone%22%3A%22accent%22%7D%2C%60Generating%E2%80%A6%20%24%7By%28Date.now%28%29-t.generatingSince%29%7D%60%29%3At.unseen%3Fe%28%22span%22%2C%7Bclass%3A%22bmw-badge%22%2C%22data-tone%22%3A%22up%22%7D%2C%22%E2%9C%93%20Answer%20ready%22%29%3Ae%28%22span%22%2C%7Bclass%3A%22bmw-badge%22%7D%2C%22Idle%22%29%2CU%3De%3D%3Ee.generating%3F%22Still%20writing.%20Go%20do%20something%20else%2C%20this%20window%20will%20tell%20you.%22%3Ae.finishedAt%3F%60Finished%20%24%7Bnew%20Date%28e.finishedAt%29.toLocaleTimeString%28%5B%5D%2C%7Bhour%3A%222-digit%22%2Cminute%3A%222-digit%22%7D%29%7D%2C%20took%20%24%7By%28e.tookMs%29%7D.%60%3A%60%24%7Be.answers%7D%20answer%28s%29%20in%20this%20chat.%60%2CG%3De%3D%3E%28t%2C%7Bh%3An%7D%29%3D%3Et.inChat%3F%5Bn%28%22section%22%2C%7Bclass%3A%60bmw-row%24%7Bt.unseen%3F%22%20bmw-attention%22%3A%22%22%7D%60%7D%2Cn%28%22span%22%2C%7Bclass%3A%22bmw-row-main%22%7D%2Cn%28%22strong%22%2C%7B%7D%2Ct.title%29%2Cn%28%22span%22%2C%7Bclass%3A%22bmw-sub%22%7D%2CU%28t%29%29%29%2CF%28n%2Ct%29%29%2Ct.snippet%26%26n%28%22section%22%2C%7B%7D%2Cn%28%22p%22%2C%7Bclass%3A%22bmw-section-title%22%7D%2Ct.generating%3F%22Writing%22%3A%22Latest%20answer%22%29%2Cn%28%22p%22%2C%7Bclass%3A%22bmw-clamp%22%7D%2Ct.snippet%29%29%5D.filter%28Boolean%29%3An%28%22p%22%2C%7Bclass%3A%22bmw-muted%22%7D%2C%60Open%20or%20start%20a%20chat%20in%20the%20%24%7Be%7D%20tab%20and%20its%20status%20shows%20up%20here.%60%29%2Ck%3De%3D%3E%7Blet%20t%3DB%28%29%3Breturn%20x%28%7Bid%3Ae.id%2Ctitle%3A%60%24%7Be.name%7D%20%C2%B7%20status%60%2CintervalMs%3AR%2Chost%3Ae.host%2ChomeUrl%3Ae.homeUrl%2CfetchState%3Aasync%28%29%3D%3Et%28z%28e%29%29%2Crender%3AG%28e.name%29%2Csubscribe%3AD%7D%29.catch%28n%3D%3Econsole.error%28%60%5Bbookmarklet-widget%3A%24%7Be.id%7D%5D%20failed%20to%20start%60%2Cn%29%29%7D%3Bvar%20N%3D%22ChatGPT%22%3Bk%28%7Bid%3A%22chatgpt-status%22%2Cname%3A%22ChatGPT%22%2Chost%3A%2F%5E%28chatgpt%5C.com%7Cchat%5C.openai%5C.com%29%24%2F%2ChomeUrl%3A%22https%3A%2F%2Fchatgpt.com%2F%22%2Cresponses%3A%27%5Bdata-turn-response%3D%22answer%22%5D%27%2Ctext%3A%22%5Bdata-response-body%5D%22%2Cgenerating%3A%27button%5Baria-label%2A%3D%22Stop%22%20i%5D%27%2CchatPath%3A%2F%5C%2Fc%5C%2F%5B0-9a-f-%5D%2B%2F%2CreadTitle%3A%28%29%3D%3Edocument.title%3D%3D%3DN%3F%22%22%3Adocument.title%7D%29%3B%7D%29%28%29%3B">🤖 ChatGPT status</a><p>On chatgpt.com. Same as Gemini: still answering or done, how long it took, and the start of the reply.</p></li>
-      <li class="card"><a class="bookmarklet" href="javascript:%28%28%29%3D%3E%7Bvar%20L%3D%22__bookmarkletWidgets%22%3Bvar%20f%3D%7Bwidth%3A340%2Cheight%3A440%7D%2C%24%3D%60%0Ahtml%2C%20body%20%7B%20height%3A%20100%25%3B%20margin%3A%200%3B%20%7D%0A.bmw%20%7B%0A%20%20%20%20--bg%3A%20%230a0a0f%3B%20--surface%3A%20%231a1a28%3B%20--border%3A%20%232a2a3d%3B%20--text%3A%20%23e8e8f0%3B%20--muted%3A%20%239a9ab0%3B%0A%20%20%20%20--accent%3A%20%237c5cfc%3B%20--up%3A%20%234cdb8a%3B%20--down%3A%20%23fc5c5c%3B%0A%20%20%20%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%20height%3A%20100%25%3B%20box-sizing%3A%20border-box%3B%0A%20%20%20%20background%3A%20var%28--bg%29%3B%20color%3A%20var%28--text%29%3B%0A%20%20%20%20font%3A%2013px%2F1.4%20Inter%2C%20system-ui%2C%20-apple-system%2C%20%22Segoe%20UI%22%2C%20Roboto%2C%20sans-serif%3B%0A%7D%0A%40media%20%28prefers-color-scheme%3A%20light%29%20%7B%0A%20%20%20%20.bmw%20%7B%0A%20%20%20%20%20%20%20%20--bg%3A%20%23f4f4fb%3B%20--surface%3A%20%23ffffff%3B%20--border%3A%20%23e2e2ef%3B%20--text%3A%20%231a1a2e%3B%20--muted%3A%20%23555570%3B%0A%20%20%20%20%20%20%20%20--accent%3A%20%236a4ce0%3B%20--up%3A%20%232aaa66%3B%20--down%3A%20%23d94444%3B%0A%20%20%20%20%7D%0A%7D%0A.bmw%20%2A%2C%20.bmw%20%2A%3A%3Abefore%2C%20.bmw%20%2A%3A%3Aafter%20%7B%20box-sizing%3A%20inherit%3B%20%7D%0A.bmw-header%20%7B%0A%20%20%20%20display%3A%20flex%3B%20align-items%3A%20center%3B%20gap%3A%208px%3B%20padding%3A%208px%2010px%3B%0A%20%20%20%20background%3A%20var%28--surface%29%3B%20border-bottom%3A%201px%20solid%20var%28--border%29%3B%0A%7D%0A.bmw-title%20%7B%20flex%3A%201%3B%20font-weight%3A%20600%3B%20white-space%3A%20nowrap%3B%20overflow%3A%20hidden%3B%20text-overflow%3A%20ellipsis%3B%20%7D%0A.bmw-updated%20%7B%20color%3A%20var%28--muted%29%3B%20font-size%3A%2011px%3B%20font-variant-numeric%3A%20tabular-nums%3B%20%7D%0A.bmw-dot%20%7B%20flex%3A%20none%3B%20width%3A%208px%3B%20height%3A%208px%3B%20border-radius%3A%2050%25%3B%20background%3A%20var%28--muted%29%3B%20%7D%0A.bmw-dot%5Bdata-state%3D%22ok%22%5D%20%7B%20background%3A%20var%28--up%29%3B%20%7D%0A.bmw-dot%5Bdata-state%3D%22error%22%5D%20%7B%20background%3A%20var%28--down%29%3B%20%7D%0A.bmw-dot%5Bdata-state%3D%22loading%22%5D%20%7B%20background%3A%20var%28--accent%29%3B%20animation%3A%20bmw-pulse%201s%20ease-in-out%20infinite%3B%20%7D%0A%40keyframes%20bmw-pulse%20%7B%2050%25%20%7B%20opacity%3A%200.3%3B%20%7D%20%7D%0A%40media%20%28prefers-reduced-motion%3A%20reduce%29%20%7B%20.bmw-dot%20%7B%20animation%3A%20none%20%21important%3B%20%7D%20%7D%0A.bmw-icon%20%7B%0A%20%20%20%20all%3A%20unset%3B%20cursor%3A%20pointer%3B%20display%3A%20grid%3B%20place-items%3A%20center%3B%0A%20%20%20%20width%3A%2022px%3B%20height%3A%2022px%3B%20border-radius%3A%206px%3B%20color%3A%20var%28--muted%29%3B%0A%7D%0A.bmw-icon%3Ahover%20%7B%20background%3A%20var%28--border%29%3B%20color%3A%20var%28--text%29%3B%20%7D%0A.bmw-icon%3Afocus-visible%20%7B%20outline%3A%202px%20solid%20var%28--accent%29%3B%20%7D%0A.bmw-error%20%7B%0A%20%20%20%20margin%3A%200%3B%20padding%3A%208px%2010px%3B%20font-size%3A%2012px%3B%20color%3A%20var%28--down%29%3B%0A%20%20%20%20background%3A%20color-mix%28in%20srgb%2C%20var%28--down%29%2014%25%2C%20transparent%29%3B%20border-bottom%3A%201px%20solid%20var%28--border%29%3B%0A%7D%0A.bmw-error%5Bhidden%5D%20%7B%20display%3A%20none%3B%20%7D%0A.bmw-body%20%7B%20flex%3A%201%3B%20overflow%3A%20auto%3B%20padding%3A%2010px%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%20gap%3A%2012px%3B%20%7D%0A.bmw-footer%20%7B%20padding%3A%208px%2010px%3B%20border-top%3A%201px%20solid%20var%28--border%29%3B%20background%3A%20var%28--surface%29%3B%20%7D%0A.bmw-footer%3Aempty%20%7B%20display%3A%20none%3B%20%7D%0A%0A%2F%2A%20Building%20blocks%20for%20the%20site%20renderers.%20%2A%2F%0A.bmw-section-title%20%7B%0A%20%20%20%20margin%3A%200%200%204px%3B%20font-size%3A%2011px%3B%20font-weight%3A%20600%3B%20letter-spacing%3A%200.06em%3B%0A%20%20%20%20text-transform%3A%20uppercase%3B%20color%3A%20var%28--muted%29%3B%0A%7D%0A.bmw-list%20%7B%20list-style%3A%20none%3B%20margin%3A%200%3B%20padding%3A%200%3B%20display%3A%20flex%3B%20flex-direction%3A%20column%3B%20gap%3A%204px%3B%20%7D%0A.bmw-row%20%7B%0A%20%20%20%20display%3A%20flex%3B%20align-items%3A%20baseline%3B%20gap%3A%208px%3B%20padding%3A%206px%208px%3B%0A%20%20%20%20background%3A%20var%28--surface%29%3B%20border%3A%201px%20solid%20var%28--border%29%3B%20border-radius%3A%208px%3B%0A%7D%0Abutton.bmw-row%20%7B%20width%3A%20100%25%3B%20font%3A%20inherit%3B%20color%3A%20inherit%3B%20text-align%3A%20left%3B%20cursor%3A%20pointer%3B%20%7D%0Abutton.bmw-row%3Ahover%20%7B%20border-color%3A%20var%28--accent%29%3B%20%7D%0Abutton.bmw-row%3Afocus-visible%20%7B%20outline%3A%202px%20solid%20var%28--accent%29%3B%20outline-offset%3A%201px%3B%20%7D%0A.bmw-item%20%7B%20display%3A%20flex%3B%20align-items%3A%20center%3B%20gap%3A%204px%3B%20%7D%0A.bmw-item%20%3E%20.bmw-row%20%7B%20flex%3A%201%3B%20min-width%3A%200%3B%20%7D%0A.bmw-link%20%7B%0A%20%20%20%20all%3A%20unset%3B%20cursor%3A%20pointer%3B%20font-size%3A%2011px%3B%20color%3A%20var%28--accent%29%3B%20text-decoration%3A%20underline%3B%0A%7D%0A.bmw-link%3Afocus-visible%20%7B%20outline%3A%202px%20solid%20var%28--accent%29%3B%20%7D%0A.bmw-row-main%20%7B%20flex%3A%201%3B%20min-width%3A%200%3B%20overflow%3A%20hidden%3B%20white-space%3A%20nowrap%3B%20text-overflow%3A%20ellipsis%3B%20%7D%0A.bmw-sub%20%7B%20display%3A%20block%3B%20font-size%3A%2011px%3B%20color%3A%20var%28--muted%29%3B%20overflow%3A%20hidden%3B%20text-overflow%3A%20ellipsis%3B%20%7D%0A.bmw-num%20%7B%20font-variant-numeric%3A%20tabular-nums%3B%20text-align%3A%20right%3B%20white-space%3A%20nowrap%3B%20%7D%0A.bmw-up%20%7B%20color%3A%20var%28--up%29%3B%20%7D%0A.bmw-down%20%7B%20color%3A%20var%28--down%29%3B%20%7D%0A.bmw-muted%20%7B%20color%3A%20var%28--muted%29%3B%20%7D%0A.bmw-badge%20%7B%0A%20%20%20%20display%3A%20inline-block%3B%20padding%3A%201px%208px%3B%20font-size%3A%2011px%3B%20border-radius%3A%20999px%3B%0A%20%20%20%20border%3A%201px%20solid%20var%28--border%29%3B%20color%3A%20var%28--muted%29%3B%0A%7D%0A.bmw-badge%5Bdata-tone%3D%22up%22%5D%20%7B%20color%3A%20var%28--up%29%3B%20border-color%3A%20currentColor%3B%20%7D%0A.bmw-badge%5Bdata-tone%3D%22down%22%5D%20%7B%20color%3A%20var%28--down%29%3B%20border-color%3A%20currentColor%3B%20%7D%0A.bmw-badge%5Bdata-tone%3D%22accent%22%5D%20%7B%20color%3A%20var%28--accent%29%3B%20border-color%3A%20currentColor%3B%20%7D%0A.bmw-attention%20%7B%20animation%3A%20bmw-flash%200.8s%20ease-in-out%204%3B%20%7D%0A%40keyframes%20bmw-flash%20%7B%2050%25%20%7B%20background%3A%20color-mix%28in%20srgb%2C%20var%28--up%29%2025%25%2C%20var%28--surface%29%29%3B%20%7D%20%7D%0A%40media%20%28prefers-reduced-motion%3A%20reduce%29%20%7B%20.bmw-attention%20%7B%20animation%3A%20none%3B%20%7D%20%7D%0A.bmw-clamp%20%7B%20display%3A%20-webkit-box%3B%20-webkit-line-clamp%3A%204%3B%20-webkit-box-orient%3A%20vertical%3B%20overflow%3A%20hidden%3B%20margin%3A%200%3B%20%7D%0A.bmw-form%20%7B%20display%3A%20flex%3B%20gap%3A%206px%3B%20%7D%0A.bmw-input%20%7B%0A%20%20%20%20flex%3A%201%3B%20min-width%3A%200%3B%20padding%3A%204px%208px%3B%20font%3A%20inherit%3B%20color%3A%20var%28--text%29%3B%0A%20%20%20%20background%3A%20var%28--bg%29%3B%20border%3A%201px%20solid%20var%28--border%29%3B%20border-radius%3A%206px%3B%0A%7D%0A.bmw-input%3Afocus%20%7B%20outline%3A%202px%20solid%20var%28--accent%29%3B%20outline-offset%3A%20-1px%3B%20%7D%0A.bmw-button%20%7B%0A%20%20%20%20padding%3A%204px%2010px%3B%20font%3A%20inherit%3B%20font-weight%3A%20500%3B%20cursor%3A%20pointer%3B%0A%20%20%20%20color%3A%20%23fff%3B%20background%3A%20var%28--accent%29%3B%20border%3A%200%3B%20border-radius%3A%206px%3B%0A%7D%0A%60%3Bvar%20A%3De%3D%3E%28t%2Cn%3D%7B%7D%2C...o%29%3D%3E%7Blet%20r%3De.createElement%28t%29%3Bfor%28let%5Ba%2Ci%5Dof%20Object.entries%28n%3F%3F%7B%7D%29%29i%3D%3Dnull%7C%7Ci%3D%3D%3D%211%7C%7C%28a.startsWith%28%22on%22%29%3Fr.addEventListener%28a.slice%282%29.toLowerCase%28%29%2Ci%29%3Aa%3D%3D%3D%22class%22%3Fr.className%3Di%3Ar.setAttribute%28a%2Ci%3D%3D%3D%210%3F%22%22%3AString%28i%29%29%29%3Blet%20l%3Do.flat%281%2F0%29.filter%28a%3D%3Ea%21%3Dnull%26%26a%21%3D%3D%211%29%3Breturn%20r.append%28...l.map%28a%3D%3Etypeof%20a%3D%3D%22object%22%3Fa%3AString%28a%29%29%29%2Cr%7D%2Ch%3D%28e%2Ct%29%3D%3E%7Blet%20n%3Dnew%20t.CSSStyleSheet%3Bn.replaceSync%28%24%29%2Ce.adoptedStyleSheets%3D%5Bn%5D%7D%2CM%3Dasync%20e%3D%3E%7Blet%20t%3Dawait%20window.documentPictureInPicture.requestWindow%28f%29%3Breturn%20t.document.title%3De%2Ch%28t.document%2Ct%29%2C%7Bmode%3A%22pip%22%2Cdoc%3At.document%2Cmount%3At.document.body%2Cclose%3A%28%29%3D%3Et.close%28%29%2ConClosed%3An%3D%3Et.addEventListener%28%22pagehide%22%2Cn%2C%7Bonce%3A%210%7D%29%7D%7D%2CO%3D%28%29%3D%3E%7Blet%20e%3Ddocument.createElement%28%22div%22%29%3BObject.assign%28e.style%2C%7Bposition%3A%22fixed%22%2Cright%3A%2216px%22%2Cbottom%3A%2216px%22%2Cwidth%3A%60%24%7Bf.width%7Dpx%60%2Cheight%3A%60%24%7Bf.height%7Dpx%60%2CzIndex%3A%222147483647%22%2CborderRadius%3A%2212px%22%2Coverflow%3A%22hidden%22%2CboxShadow%3A%220%2012px%2040px%20rgba%280%2C%200%2C%200%2C%200.35%29%22%7D%29%3Blet%20t%3De.attachShadow%28%7Bmode%3A%22open%22%7D%29%3Bh%28t%2Cwindow%29%3Blet%20n%3Ddocument.createElement%28%22div%22%29%3Bt.append%28n%29%2Cdocument.documentElement.append%28e%29%3Blet%20o%3D%5B%5D%3Breturn%7Bmode%3A%22panel%22%2Cdoc%3Adocument%2Cmount%3An%2Cclose%3A%28%29%3D%3E%7Be.remove%28%29%2Co.forEach%28r%3D%3Er%28%29%29%7D%2ConClosed%3Ar%3D%3Eo.push%28r%29%7D%7D%2CI%3Dasync%20e%3D%3E%7Bif%28%22documentPictureInPicture%22in%20window%29try%7Breturn%20await%20M%28e%29%7Dcatch%28t%29%7Bconsole.warn%28%22%5Bbookmarklet-widget%5D%20Picture-in-Picture%20refused%2C%20using%20an%20in-page%20panel%22%2Ct%29%7Dreturn%20O%28%29%7D%2CP%3De%3D%3Ee.toLocaleTimeString%28%5B%5D%2C%7Bhour%3A%222-digit%22%2Cminute%3A%222-digit%22%2Csecond%3A%222-digit%22%7D%29%2Cx%3Dasync%20e%3D%3E%7Blet%20t%3Dwindow%5BL%5D%3F%3F%3D%7B%7D%3Bif%28t%5Be.id%5D%29%7Bt%5Be.id%5D.close%28%29%3Breturn%7Dif%28%21e.host.test%28location.hostname%29%29%7Bwindow.alert%28%60This%20widget%20runs%20on%20%24%7Be.homeUrl%7D%0AOpen%20it%20there%2C%20then%20click%20the%20bookmark%20again.%60%29%3Breturn%7Dlet%20n%3Dawait%20I%28e.title%29%3Bt%5Be.id%5D%3Dn%3Blet%20o%3DA%28n.doc%29%2Cr%3Do%28%22span%22%2C%7Bclass%3A%22bmw-dot%22%2C%22data-state%22%3A%22loading%22%7D%29%2Cl%3Do%28%22span%22%2C%7Bclass%3A%22bmw-updated%22%7D%2C%22loading%E2%80%A6%22%29%2Ca%3Do%28%22p%22%2C%7Bclass%3A%22bmw-error%22%2Crole%3A%22alert%22%2Chidden%3A%210%7D%29%2Ci%3Do%28%22main%22%2C%7Bclass%3A%22bmw-body%22%2C%22aria-live%22%3A%22polite%22%7D%29%2Cg%3Do%28%22footer%22%2C%7Bclass%3A%22bmw-footer%22%7D%29%2Cu%3D0%2Cm%3D0%2Cp%3D%211%2Cb%3D%211%2Cd%3D%211%2CC%3D%28%29%3D%3E%7Blet%20w%3DMath.min%28e.intervalMs%2A2%2A%2Am%2C3e5%29%3Bu%3DsetTimeout%28%28%29%3D%3Es%28%7Bmanual%3A%211%7D%29%2Cw%29%7D%2Cs%3Dasync%28%7Bmanual%3Aw%3D%210%7D%3D%7B%7D%29%3D%3E%7Bif%28clearTimeout%28u%29%2C%21d%29%7Bif%28p%29%7Bb%3D%210%3Breturn%7Dp%3D%210%2Cr.dataset.state%3D%22loading%22%3Btry%7Blet%20c%3Dawait%20e.fetchState%28%7Bmanual%3Aw%7D%29%3Bif%28d%29return%3Bi.replaceChildren%28...%5Be.render%28c%2C%7Bh%3Ao%2Crefresh%3As%7D%29%5D.flat%28%29%29%2Cm%3D0%2Ca.hidden%3D%210%2Cr.dataset.state%3D%22ok%22%2Cl.textContent%3DP%28new%20Date%29%7Dcatch%28c%29%7Bm%2B%3D1%2Cconsole.error%28%60%5Bbookmarklet-widget%3A%24%7Be.id%7D%5D%60%2Cc%29%2Ca.textContent%3De.describeError%3F.%28c%29%3F%3Fc.message%2Ca.hidden%3D%211%2Cr.dataset.state%3D%22error%22%7Dfinally%7Bp%3D%211%7Dif%28%21d%29%7Bif%28b%29%7Bb%3D%211%2Cs%28%7Bmanual%3A%211%7D%29%3Breturn%7DC%28%29%7D%7D%7D%2CT%3Do%28%22header%22%2C%7Bclass%3A%22bmw-header%22%7D%2Cr%2Co%28%22span%22%2C%7Bclass%3A%22bmw-title%22%7D%2Ce.title%29%2Cl%2Co%28%22button%22%2C%7Bclass%3A%22bmw-icon%22%2Ctitle%3A%22Refresh%20now%22%2C%22aria-label%22%3A%22Refresh%22%2Conclick%3A%28%29%3D%3Es%28%29%7D%2C%22%E2%86%BB%22%29%2Co%28%22button%22%2C%7Bclass%3A%22bmw-icon%22%2Ctitle%3A%22Close%22%2C%22aria-label%22%3A%22Close%22%2Conclick%3An.close%7D%2C%22%E2%9C%95%22%29%29%3Be.footer%26%26g.append%28...%5Be.footer%28%7Bh%3Ao%2Crefresh%3As%7D%29%5D.flat%28%29%29%2Cn.mount.classList.add%28%22bmw%22%29%2Cn.mount.append%28T%2Ca%2Ci%2Cg%29%3Blet%20E%3De.subscribe%3F.%28%28%29%3D%3Es%28%7Bmanual%3A%211%7D%29%29%3Bn.onClosed%28%28%29%3D%3E%7Bd%3D%210%2CclearTimeout%28u%29%2CE%3F.%28%29%2Cdelete%20t%5Be.id%5D%7D%29%2Cawait%20s%28%29%7D%3Bvar%20_%3D%22Untitled%20chat%22%2Cv%3D280%2CF%3D400%2CW%3D5e3%2Cz%3De%3D%3Ee.length%3Ev%3F%60%24%7Be.slice%280%2Cv%29%7D%E2%80%A6%60%3Ae%2CD%3De%3D%3E%7Blet%20t%3Ddocument.querySelectorAll%28e.responses%29%2Cn%3Dt%5Bt.length-1%5D%2Co%3De.text%3F%5B...n%3F.querySelectorAll%28e.text%29%3F%3F%5B%5D%5D.pop%28%29%3An%2Cr%3D%21%21document.querySelector%28e.generating%29%3Breturn%7Bpath%3Alocation.pathname%2CinChat%3Ae.chatPath.test%28location.pathname%29%7C%7Ct.length%3E0%7C%7Cr%2Ctitle%3Ae.readTitle%28%29%7C%7C_%2Canswers%3At.length%2Cgenerating%3Ar%2Csnippet%3Az%28o%3F.innerText.trim%28%29%3F%3F%22%22%29%7D%7D%2CR%3D%28%29%3D%3E%7Blet%20e%3D%7Bpath%3Anull%2CgeneratingSince%3Anull%2CfinishedAt%3Anull%2CtookMs%3Anull%2Cunseen%3A%211%7D%2Ct%3Dn%3D%3EObject.assign%28e%2C%7Bpath%3An%2CgeneratingSince%3Anull%2CfinishedAt%3Anull%2CtookMs%3Anull%2Cunseen%3A%211%7D%29%3Breturn%20n%3D%3E%7Bn.path%21%3D%3De.path%26%26t%28n.path%29%3Blet%20o%3DDate.now%28%29%3Breturn%20n.generating%26%26e.generatingSince%3D%3D%3Dnull%3FObject.assign%28e%2C%7BgeneratingSince%3Ao%2Cunseen%3A%211%7D%29%3A%21n.generating%26%26e.generatingSince%21%3D%3Dnull%26%26Object.assign%28e%2C%7BfinishedAt%3Ao%2CtookMs%3Ao-e.generatingSince%2CgeneratingSince%3Anull%2Cunseen%3Adocument.hidden%7D%29%2Cdocument.hidden%7C%7C%28e.unseen%3D%211%29%2C%7B...n%2C...e%7D%7D%7D%2CU%3De%3D%3E%7Blet%20t%3D0%2Cn%3D%28%29%3D%3E%7Bt%7C%7C%28t%3DsetTimeout%28%28%29%3D%3E%7Bt%3D0%2Ce%28%29%7D%2CF%29%29%7D%2Co%3Dnew%20MutationObserver%28n%29%3Breturn%20o.observe%28document.body%2C%7BchildList%3A%210%2Csubtree%3A%210%2CcharacterData%3A%210%7D%29%2Cdocument.addEventListener%28%22visibilitychange%22%2Cn%29%2C%28%29%3D%3E%7Bo.disconnect%28%29%2Cdocument.removeEventListener%28%22visibilitychange%22%2Cn%29%2CclearTimeout%28t%29%7D%7D%2Cy%3De%3D%3E%7Blet%20t%3DMath.round%28e%2F1e3%29%3Breturn%20t%3C60%3F%60%24%7Bt%7Ds%60%3A%60%24%7BMath.floor%28t%2F60%29%7Dm%20%24%7Bt%2560%7Ds%60%7D%2CB%3D%28e%2Ct%29%3D%3Et.generating%3Fe%28%22span%22%2C%7Bclass%3A%22bmw-badge%22%2C%22data-tone%22%3A%22accent%22%7D%2C%60Generating%E2%80%A6%20%24%7By%28Date.now%28%29-t.generatingSince%29%7D%60%29%3At.unseen%3Fe%28%22span%22%2C%7Bclass%3A%22bmw-badge%22%2C%22data-tone%22%3A%22up%22%7D%2C%22%E2%9C%93%20Answer%20ready%22%29%3Ae%28%22span%22%2C%7Bclass%3A%22bmw-badge%22%7D%2C%22Idle%22%29%2CN%3De%3D%3Ee.generating%3F%22Still%20writing.%20Go%20do%20something%20else%2C%20this%20window%20will%20tell%20you.%22%3Ae.finishedAt%3F%60Finished%20%24%7Bnew%20Date%28e.finishedAt%29.toLocaleTimeString%28%5B%5D%2C%7Bhour%3A%222-digit%22%2Cminute%3A%222-digit%22%7D%29%7D%2C%20took%20%24%7By%28e.tookMs%29%7D.%60%3A%60%24%7Be.answers%7D%20answer%28s%29%20in%20this%20chat.%60%2Cj%3De%3D%3E%28t%2C%7Bh%3An%7D%29%3D%3Et.inChat%3F%5Bn%28%22section%22%2C%7Bclass%3A%60bmw-row%24%7Bt.unseen%3F%22%20bmw-attention%22%3A%22%22%7D%60%7D%2Cn%28%22span%22%2C%7Bclass%3A%22bmw-row-main%22%7D%2Cn%28%22strong%22%2C%7B%7D%2Ct.title%29%2Cn%28%22span%22%2C%7Bclass%3A%22bmw-sub%22%7D%2CN%28t%29%29%29%2CB%28n%2Ct%29%29%2Ct.snippet%26%26n%28%22section%22%2C%7B%7D%2Cn%28%22p%22%2C%7Bclass%3A%22bmw-section-title%22%7D%2Ct.generating%3F%22Writing%22%3A%22Latest%20answer%22%29%2Cn%28%22p%22%2C%7Bclass%3A%22bmw-clamp%22%7D%2Ct.snippet%29%29%5D.filter%28Boolean%29%3An%28%22p%22%2C%7Bclass%3A%22bmw-muted%22%7D%2C%60Open%20or%20start%20a%20chat%20in%20the%20%24%7Be%7D%20tab%20and%20its%20status%20shows%20up%20here.%60%29%2Ck%3De%3D%3E%7Blet%20t%3DR%28%29%3Breturn%20x%28%7Bid%3Ae.id%2Ctitle%3A%60%24%7Be.name%7D%20%C2%B7%20status%60%2CintervalMs%3AW%2Chost%3Ae.host%2ChomeUrl%3Ae.homeUrl%2CfetchState%3Aasync%28%29%3D%3Et%28D%28e%29%29%2Crender%3Aj%28e.name%29%2Csubscribe%3AU%7D%29.catch%28n%3D%3Econsole.error%28%60%5Bbookmarklet-widget%3A%24%7Be.id%7D%5D%20failed%20to%20start%60%2Cn%29%29%7D%3Bvar%20S%3D%2F%20-%20Claude%24%2F%3Bk%28%7Bid%3A%22claude-status%22%2Cname%3A%22Claude%22%2Chost%3A%2F%5Eclaude%5C.ai%24%2F%2ChomeUrl%3A%22https%3A%2F%2Fclaude.ai%2Fnew%22%2Cresponses%3A%27%5Bdata-testid%3D%22assistant-message%22%5D%27%2Ctext%3A%27%5Bdata-reply-words%3D%22true%22%5D%27%2Cgenerating%3A%27%5Bdata-testid%3D%22assistant-message%22%5D%5Bdata-is-streaming%3D%22true%22%5D%27%2CchatPath%3A%2F%5E%5C%2Fchat%5C%2F%5B0-9a-f-%5D%2B%2F%2CreadTitle%3A%28%29%3D%3ES.test%28document.title%29%3Fdocument.title.replace%28S%2C%22%22%29%3A%22%22%7D%29%3B%7D%29%28%29%3B">🧡 Claude status</a><p>On claude.ai. Same as Gemini: still answering or done, how long it took, and the start of the reply.</p></li>
-      <!-- bookmarklets:end -->
-        </ul>
-      </div>
-    </section>
+        <section class="band">
+            <div class="wrap">
+                <h2>Widgets</h2>
+                <p class="muted">
+                    Drag the button, not the text. Each one only runs on its own
+                    site.
+                </p>
+                <ul class="cards">
+                    <!-- bookmarklets:start -->
+                    <!-- bookmarklets:end -->
+                </ul>
+            </div>
+        </section>
 
-    <section class="band">
-      <div class="wrap">
-        <h2>Known limits</h2>
-        <p class="muted">What a bookmarklet can't do, so nothing surprises you.</p>
-        <ul class="limits">
-          <li><b>Closing the site's tab closes the widget.</b>The pop-out window belongs to that tab. Leave the tab open in the background, or pin it.</li>
-          <li><b>Chrome or Edge 116+ for the pop-out.</b>Other browsers get a panel inside the page, which doesn't follow you to other tabs.</li>
-          <li><b>One widget per site.</b>Browsers don't let one site read another, so there's no combined dashboard.</li>
-          <li><b>Reloading the page removes it.</b>On NSE, moving to another page reloads it, so click the bookmark again.</li>
-          <li><b>Gmail connects with one quick search.</b>When it opens, your Gmail tab briefly runs a search and jumps back. That's how the widget learns to ask Gmail for your threads. If Gmail later drops the connection, ↻ does it again.</li>
-          <li><b>It reads each site's own internals.</b>When a site redesigns, a widget can stop working until it's updated.</li>
-        </ul>
-      </div>
-    </section>
+        <section class="band">
+            <div class="wrap">
+                <h2>Known limits</h2>
+                <p class="muted">
+                    What a bookmarklet can't do, so nothing surprises you.
+                </p>
+                <ul class="limits">
+                    <li>
+                        <b>Closing the site's tab closes the widget.</b>The
+                        pop-out window belongs to that tab. Leave the tab open
+                        in the background, or pin it.
+                    </li>
+                    <li>
+                        <b>Chrome or Edge 116+ for the pop-out.</b>Other
+                        browsers get a panel inside the page, which doesn't
+                        follow you to other tabs.
+                    </li>
+                    <li>
+                        <b>One widget per site.</b>Browsers don't let one site
+                        read another, so there's no combined dashboard.
+                    </li>
+                    <li>
+                        <b>Reloading the page removes it.</b>On NSE, moving to
+                        another page reloads it, so click the bookmark again.
+                    </li>
+                    <li>
+                        <b>Gmail connects with one quick search.</b>When it
+                        opens, your Gmail tab briefly runs a search and jumps
+                        back. That's how the widget learns to ask Gmail for your
+                        threads. If Gmail later drops the connection, ↻ does it
+                        again.
+                    </li>
+                    <li>
+                        <b>It reads each site's own internals.</b>When a site
+                        redesigns, a widget can stop working until it's updated.
+                    </li>
+                </ul>
+            </div>
+        </section>
 
-    <footer class="band">
-      <div class="wrap muted">
-        Nothing leaves your browser except requests to the site you're on. MIT licensed,
-        <a href="https://github.com/PythonicVarun/bookmarklet-widgets-poc">source on GitHub</a>.
-        More experiments at <a href="https://research.pythonicvarun.me/">~/research</a>.
-      </div>
-    </footer>
-    <script>
-      const REVEAL_SAMPLES = 40;
-      // Starting at a real size caps the counter-scale at 20x; the early fade hides the pop.
-      const REVEAL_START_SCALE = 0.05;
+        <footer class="band">
+            <div class="wrap muted">
+                Nothing leaves your browser except requests to the site you're
+                on. MIT licensed,
+                <a
+                    href="https://github.com/PythonicVarun/bookmarklet-widgets-poc"
+                    >source on GitHub</a
+                >. More experiments at
+                <a href="https://research.pythonicvarun.me/">~/research</a>.
+            </div>
+        </footer>
+        <script>
+            const REVEAL_SAMPLES = 40;
+            // Starting at a real size caps the counter-scale at 20x; the early fade hides the pop.
+            const REVEAL_START_SCALE = 0.05;
 
-      function applyTheme() {
-        const isLight = document.documentElement.classList.toggle("light-theme");
-        localStorage.setItem("theme", isLight ? "light" : "dark");
-      }
+            function applyTheme() {
+                const isLight =
+                    document.documentElement.classList.toggle("light-theme");
+                localStorage.setItem("theme", isLight ? "light" : "dark");
+            }
 
-      // The snapshot box is the large viewport, not innerHeight (they differ with a mobile toolbar).
-      function largeViewport() {
-        const probe = document.createElement("div");
-        probe.style.cssText =
-          "position:fixed;top:0;left:0;width:100lvw;height:100lvh;visibility:hidden;pointer-events:none";
-        document.body.appendChild(probe);
-        const box = probe.getBoundingClientRect();
-        probe.remove();
-        return {
-          width: Math.round(box.width) || window.innerWidth,
-          height: Math.round(box.height) || window.innerHeight,
-        };
-      }
+            // The snapshot box is the large viewport, not innerHeight (they differ with a mobile toolbar).
+            function largeViewport() {
+                const probe = document.createElement("div");
+                probe.style.cssText =
+                    "position:fixed;top:0;left:0;width:100lvw;height:100lvh;visibility:hidden;pointer-events:none";
+                document.body.appendChild(probe);
+                const box = probe.getBoundingClientRect();
+                probe.remove();
+                return {
+                    width: Math.round(box.width) || window.innerWidth,
+                    height: Math.round(box.height) || window.innerHeight,
+                };
+            }
 
-      // One axis of a cubic bezier whose first and last control values are 0 and 1.
-      const bezierAxis = (first, second, t) => {
-        const u = 1 - t;
-        return 3 * u * u * t * first + 3 * u * t * t * second + t * t * t;
-      };
+            // One axis of a cubic bezier whose first and last control values are 0 and 1.
+            const bezierAxis = (first, second, t) => {
+                const u = 1 - t;
+                return (
+                    3 * u * u * t * first + 3 * u * t * t * second + t * t * t
+                );
+            };
 
-      // How far cubic-bezier(0.4, 0, 0.2, 1) has travelled at a fraction of its duration.
-      function easeAt(timeFraction) {
-        let low = 0;
-        let high = 1;
-        for (let i = 0; i < 24; i++) {
-          const mid = (low + high) / 2;
-          if (bezierAxis(0.4, 0.2, mid) < timeFraction) low = mid;
-          else high = mid;
-        }
-        return bezierAxis(0, 1, (low + high) / 2);
-      }
+            // How far cubic-bezier(0.4, 0, 0.2, 1) has travelled at a fraction of its duration.
+            function easeAt(timeFraction) {
+                let low = 0;
+                let high = 1;
+                for (let i = 0; i < 24; i++) {
+                    const mid = (low + high) / 2;
+                    if (bezierAxis(0.4, 0.2, mid) < timeFraction) low = mid;
+                    else high = mid;
+                }
+                return bezierAxis(0, 1, (low + high) / 2);
+            }
 
-      // Both tracks come off the same samples, one the scale and one its reciprocal, so
-      // window x content stays 1 the whole way.
-      function scaleTrack(name, invert) {
-        const steps = [];
-        for (let i = 0; i <= REVEAL_SAMPLES; i++) {
-          const t = i / REVEAL_SAMPLES;
-          const scale = REVEAL_START_SCALE + (1 - REVEAL_START_SCALE) * easeAt(t);
-          const value = invert ? 1 / scale : scale;
-          const opacity = invert ? "" : `opacity:${Math.min(1, t / 0.1).toFixed(3)};`;
-          steps.push(
-            `${(t * 100).toFixed(3)}%{transform:scale(${value.toFixed(6)});${opacity}animation-timing-function:linear;}`,
-          );
-        }
-        return `@keyframes ${name}{${steps.join("")}}`;
-      }
+            // Both tracks come off the same samples, one the scale and one its reciprocal, so
+            // window x content stays 1 the whole way.
+            function scaleTrack(name, invert) {
+                const steps = [];
+                for (let i = 0; i <= REVEAL_SAMPLES; i++) {
+                    const t = i / REVEAL_SAMPLES;
+                    const scale =
+                        REVEAL_START_SCALE +
+                        (1 - REVEAL_START_SCALE) * easeAt(t);
+                    const value = invert ? 1 / scale : scale;
+                    const opacity = invert
+                        ? ""
+                        : `opacity:${Math.min(1, t / 0.1).toFixed(3)};`;
+                    steps.push(
+                        `${(t * 100).toFixed(3)}%{transform:scale(${value.toFixed(6)});${opacity}animation-timing-function:linear;}`,
+                    );
+                }
+                return `@keyframes ${name}{${steps.join("")}}`;
+            }
 
-      // The tracks depend on the curve alone, so they go in once and get reused.
-      function declareTracks() {
-        if (document.getElementById("theme-reveal-keyframes")) return;
-        const sheet = document.createElement("style");
-        sheet.id = "theme-reveal-keyframes";
-        sheet.textContent =
-          scaleTrack("theme-reveal-window", false) + scaleTrack("theme-reveal-content", true);
-        document.head.appendChild(sheet);
-      }
+            // The tracks depend on the curve alone, so they go in once and get reused.
+            function declareTracks() {
+                if (document.getElementById("theme-reveal-keyframes")) return;
+                const sheet = document.createElement("style");
+                sheet.id = "theme-reveal-keyframes";
+                sheet.textContent =
+                    scaleTrack("theme-reveal-window", false) +
+                    scaleTrack("theme-reveal-content", true);
+                document.head.appendChild(sheet);
+            }
 
-      let activeReveal = null;
+            let activeReveal = null;
 
-      function toggleTheme(event) {
-        const isTransitionable =
-          document.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        if (!isTransitionable) {
-          applyTheme();
-          return;
-        }
+            function toggleTheme(event) {
+                const isTransitionable =
+                    document.startViewTransition &&
+                    !window.matchMedia("(prefers-reduced-motion: reduce)")
+                        .matches;
+                if (!isTransitionable) {
+                    applyTheme();
+                    return;
+                }
 
-        const view = largeViewport();
-        // A keyboard press reports 0,0, so start those from the button itself.
-        const fromPointer = event && event.detail > 0;
-        const buttonBox = document.getElementById("theme-toggle").getBoundingClientRect();
-        const x = fromPointer ? event.clientX : buttonBox.left + buttonBox.width / 2;
-        const y = fromPointer ? event.clientY : buttonBox.top + buttonBox.height / 2;
-        const radius = Math.hypot(Math.max(x, view.width - x), Math.max(y, view.height - y));
+                const view = largeViewport();
+                // A keyboard press reports 0,0, so start those from the button itself.
+                const fromPointer = event && event.detail > 0;
+                const buttonBox = document
+                    .getElementById("theme-toggle")
+                    .getBoundingClientRect();
+                const x = fromPointer
+                    ? event.clientX
+                    : buttonBox.left + buttonBox.width / 2;
+                const y = fromPointer
+                    ? event.clientY
+                    : buttonBox.top + buttonBox.height / 2;
+                const radius = Math.hypot(
+                    Math.max(x, view.width - x),
+                    Math.max(y, view.height - y),
+                );
 
-        const root = document.documentElement;
-        root.style.setProperty("--reveal-x", `${x}px`);
-        root.style.setProperty("--reveal-y", `${y}px`);
-        root.style.setProperty("--reveal-radius", `${radius}px`);
-        root.style.setProperty("--reveal-viewport-width", `${view.width}px`);
-        root.style.setProperty("--reveal-viewport-height", `${view.height}px`);
-        declareTracks();
+                const root = document.documentElement;
+                root.style.setProperty("--reveal-x", `${x}px`);
+                root.style.setProperty("--reveal-y", `${y}px`);
+                root.style.setProperty("--reveal-radius", `${radius}px`);
+                root.style.setProperty(
+                    "--reveal-viewport-width",
+                    `${view.width}px`,
+                );
+                root.style.setProperty(
+                    "--reveal-viewport-height",
+                    `${view.height}px`,
+                );
+                declareTracks();
 
-        // Second click mid-sweep: end the first reveal rather than stacking two.
-        if (activeReveal) activeReveal.skipTransition();
+                // Second click mid-sweep: end the first reveal rather than stacking two.
+                if (activeReveal) activeReveal.skipTransition();
 
-        root.style.viewTransitionName = "theme-out";
-        const reveal = document.startViewTransition(() => {
-          applyTheme();
-          root.style.viewTransitionName = "theme-in";
-        });
-        activeReveal = reveal;
+                root.style.viewTransitionName = "theme-out";
+                const reveal = document.startViewTransition(() => {
+                    applyTheme();
+                    root.style.viewTransitionName = "theme-in";
+                });
+                activeReveal = reveal;
 
-        // `ready` rejects when the browser drops the transition; the theme applied anyway.
-        reveal.ready.catch((error) => {
-          console.debug("Theme reveal was cut short, the theme is applied", error);
-        });
+                // `ready` rejects when the browser drops the transition; the theme applied anyway.
+                reveal.ready.catch((error) => {
+                    console.debug(
+                        "Theme reveal was cut short, the theme is applied",
+                        error,
+                    );
+                });
 
-        reveal.finished
-          .catch((error) => {
-            console.warn("Theme reveal did not finish cleanly", error);
-          })
-          .finally(() => {
-            root.style.viewTransitionName = "";
-            if (activeReveal === reveal) activeReveal = null;
-          });
-      }
-    </script>
-  </body>
+                reveal.finished
+                    .catch((error) => {
+                        console.warn(
+                            "Theme reveal did not finish cleanly",
+                            error,
+                        );
+                    })
+                    .finally(() => {
+                        root.style.viewTransitionName = "";
+                        if (activeReveal === reveal) activeReveal = null;
+                    });
+            }
+        </script>
+    </body>
 </html>
