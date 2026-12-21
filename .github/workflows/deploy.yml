@@ -1,0 +1,67 @@
+name: Build and deploy to GitHub Pages
+
+on:
+    push:
+    workflow_dispatch:
+
+permissions:
+    contents: read
+    pages: write
+    id-token: write
+
+concurrency:
+    group: "pages-${{ github.ref }}"
+    cancel-in-progress: false
+
+env:
+    MINIFY_VERSION: "2.25.0"
+
+jobs:
+    build:
+        runs-on: ubuntu-26.04
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v7
+              with:
+                  fetch-depth: 1
+
+            - name: Set up uv
+              uses: astral-sh/setup-uv@v10.4.2
+
+            - name: Set up Node (for esbuild via npx)
+              uses: actions/setup-node@v7
+              with:
+                  node-version: "lts/*"
+
+            - name: Build bookmarklets
+              run: uv run build.py
+
+            - name: Collect site files
+              run: |
+                  mkdir _site
+                  cp index.html favicon.svg _site/
+
+            - name: Minify site
+              run: uv run --no-project --with "tdewolff-minify==${MINIFY_VERSION}" python .github/scripts/minify_site.py _site
+
+            - name: Setup Pages
+              if: github.ref == 'refs/heads/main'
+              uses: actions/configure-pages@v6
+
+            - name: Upload pages artifact
+              if: github.ref == 'refs/heads/main'
+              uses: actions/upload-pages-artifact@v5
+              with:
+                  path: _site
+
+    deploy:
+        if: github.ref == 'refs/heads/main'
+        environment:
+            name: github-pages
+            url: ${{ steps.deployment.outputs.page_url }}
+        runs-on: ubuntu-26.04
+        needs: build
+        steps:
+            - name: Deploy to GitHub Pages
+              id: deployment
+              uses: actions/deploy-pages@v5
