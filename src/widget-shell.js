@@ -190,7 +190,7 @@ const formatTime = (date) =>
  * site: {
  *   id, title, intervalMs,
  *   host: RegExp the hostname must match, homeUrl: where to send people otherwise,
- *   fetchState(): Promise<state>,
+ *   fetchState({ manual }): Promise<state>   manual is false for background polls,
  *   render(state, { h, refresh }): Node | Node[],
  *   footer?({ h, refresh }): Node | Node[]   rendered once, survives refreshes (inputs live here),
  *   describeError?(error): string            friendlier message for known failures,
@@ -225,16 +225,17 @@ export const createWidget = async (site) => {
 
     const schedule = () => {
         const delay = Math.min(site.intervalMs * 2 ** failures, MAX_BACKOFF_MS);
-        timer = setTimeout(refresh, delay);
+        timer = setTimeout(() => refresh({ manual: false }), delay);
     };
 
-    const refresh = async () => {
+    // manual: the user asked for this (bookmarklet click, ↻, or an action inside the widget).
+    const refresh = async ({ manual = true } = {}) => {
         clearTimeout(timer);
         if (closed || inFlight) return;
         inFlight = true;
         dot.dataset.state = "loading";
         try {
-            const state = await site.fetchState();
+            const state = await site.fetchState({ manual });
             if (closed) return;
             body.replaceChildren(...[site.render(state, { h, refresh })].flat());
             failures = 0;
@@ -259,7 +260,7 @@ export const createWidget = async (site) => {
         dot,
         h("span", { class: "bmw-title" }, site.title),
         updated,
-        h("button", { class: "bmw-icon", title: "Refresh now", "aria-label": "Refresh", onclick: refresh }, "↻"),
+        h("button", { class: "bmw-icon", title: "Refresh now", "aria-label": "Refresh", onclick: () => refresh() }, "↻"),
         h("button", { class: "bmw-icon", title: "Close", "aria-label": "Close", onclick: container.close }, "✕"),
     );
 
