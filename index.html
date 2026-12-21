@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bookmarklet Widgets</title>
+    <style>
+      :root {
+        --bg: #0f1115; --surface: #171a21; --border: #262b35; --text: #e6e8eb; --muted: #9097a3; --accent: #6ea8ff;
+        color-scheme: dark light;
+      }
+      @media (prefers-color-scheme: light) {
+        :root { --bg: #f6f7f9; --surface: #fff; --border: #e2e5ea; --text: #1d2025; --muted: #5d6470; --accent: #2b5fd9; }
+      }
+      body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 system-ui, sans-serif; }
+      main { max-width: 640px; margin: 0 auto; padding: 48px 20px; }
+      .muted { color: var(--muted); }
+      .bookmarklets { display: flex; flex-wrap: wrap; gap: 10px; margin: 24px 0; }
+      .bookmarklet {
+        padding: 8px 16px; border-radius: 999px; text-decoration: none; font-weight: 600;
+        color: var(--accent); background: var(--surface); border: 1px solid var(--border); cursor: grab;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Bookmarklet Widgets</h1>
+      <p class="muted">Drag a button to your bookmarks bar. Open the matching site, click the bookmark, and a small always-on-top window shows its live status. Click the bookmark again to close it.</p>
+      <div class="bookmarklets">
+      <!-- bookmarklets:start -->
+
+      <!-- bookmarklets:end -->
+      </div>
+      <p class="muted">Needs Chrome or Edge 116+ for the pop-out window. Other browsers get an in-page panel instead.</p>
+    </main>
+  </body>
+</html>
