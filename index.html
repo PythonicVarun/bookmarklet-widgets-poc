@@ -1,24 +1,33 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <script>
+      (function () {
+        const savedTheme = localStorage.getItem("theme");
+        const prefersLight = window.matchMedia("(prefers-color-scheme: light)").matches;
+        if (savedTheme === "light" || (!savedTheme && prefersLight)) {
+          document.documentElement.classList.add("light-theme");
+        }
+      })();
+    </script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Bookmarklet Widgets</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <meta name="description" content="Always-on-top status widgets for Gmail, NSE, Gemini, ChatGPT and Claude, installed by dragging a bookmark. No extension, no server." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet" />
     <style>
       :root {
-        color-scheme: dark light;
+        color-scheme: dark;
         --bg: #0f1115; --surface: #171a21; --border: #262b35; --ink: #e6e8eb; --muted: #9097a3;
         --accent: #6ea8ff; --up: #3ddc97; --down: #ff6b6b; --desk: #1b2030;
       }
-      @media (prefers-color-scheme: light) {
-        :root {
-          --bg: #f6f7f9; --surface: #fff; --border: #e2e5ea; --ink: #1d2025; --muted: #5d6470;
-          --accent: #2b5fd9; --up: #0a8a55; --down: #cc2b2b; --desk: #e4e8f0;
-        }
+      html.light-theme {
+        color-scheme: light;
+        --bg: #f6f7f9; --surface: #fff; --border: #e2e5ea; --ink: #1d2025; --muted: #5d6470;
+        --accent: #2b5fd9; --up: #0a8a55; --down: #cc2b2b; --desk: #e4e8f0;
       }
       * { box-sizing: border-box; min-width: 0; }
       body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 Inter, system-ui, sans-serif; overflow-x: clip; }
@@ -74,9 +83,67 @@
       @media (max-width: 760px) {
         .hero .wrap { grid-template-columns: minmax(0, 1fr); }
       }
+
+      /* Theme toggle: sun/moon swap with a rotate and scale. */
+      .theme-toggle-btn {
+        position: fixed; top: 16px; right: max(16px, env(safe-area-inset-right, 0px)); z-index: 10;
+        display: grid; place-items: center; width: 44px; height: 44px; padding: 0; overflow: hidden;
+        font-size: 20px; cursor: pointer; color: var(--ink);
+        background: var(--surface); border: 1px solid var(--border); border-radius: 50%;
+      }
+      .theme-toggle-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .theme-toggle-btn span {
+        position: absolute;
+        transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      .sun-icon { opacity: 0; transform: rotate(90deg) scale(0); }
+      .moon-icon { opacity: 1; transform: rotate(0) scale(1); }
+      .light-theme .sun-icon { opacity: 1; transform: rotate(0) scale(1); }
+      .light-theme .moon-icon { opacity: 0; transform: rotate(-90deg) scale(0); }
+      @media (prefers-reduced-motion: reduce) { .theme-toggle-btn span { transition: none; } }
+
+      /* Browsers without View Transitions get a plain colour fade instead of the reveal. */
+      @supports not (view-transition-name: root) {
+        body, .card, .scene, .browser, .pip, .bookmarklet, .theme-toggle-btn {
+          transition: background-color 0.4s ease, border-color 0.4s ease, color 0.4s ease;
+        }
+      }
+
+      /* Circular reveal. The outgoing theme stays put underneath. */
+      ::view-transition-group(theme-out) { animation: none; z-index: 1; }
+      ::view-transition-old(theme-out) { animation: none; mix-blend-mode: normal; }
+      /* The incoming theme sits in a circular window that scales up from the click. */
+      ::view-transition-group(theme-in) {
+        z-index: 2;
+        left: calc(var(--reveal-x) - var(--reveal-radius));
+        top: calc(var(--reveal-y) - var(--reveal-radius));
+        width: calc(var(--reveal-radius) * 2);
+        height: calc(var(--reveal-radius) * 2);
+        border-radius: 50%;
+        overflow: hidden;
+        transform-origin: 50% 50%;
+        will-change: transform;
+        animation: theme-reveal-window 650ms linear both;
+      }
+      /* The page inside is counter-scaled about the click point, so it stays 1:1 and still. */
+      ::view-transition-new(theme-in) {
+        position: absolute;
+        left: calc(var(--reveal-radius) - var(--reveal-x));
+        top: calc(var(--reveal-radius) - var(--reveal-y));
+        width: var(--reveal-viewport-width);
+        height: var(--reveal-viewport-height);
+        transform-origin: var(--reveal-x) var(--reveal-y);
+        mix-blend-mode: normal;
+        will-change: transform;
+        animation: theme-reveal-content 650ms linear both;
+      }
     </style>
   </head>
   <body>
+    <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle theme" onclick="toggleTheme(event)">
+      <span class="sun-icon" aria-hidden="true">☀️</span>
+      <span class="moon-icon" aria-hidden="true">🌙</span>
+    </button>
     <section class="band hero">
       <div class="wrap">
         <div>
@@ -142,5 +209,124 @@
         <a href="https://github.com/PythonicVarun/bookmarklet-widgets-poc">source on GitHub</a>.
       </div>
     </footer>
+    <script>
+      const REVEAL_SAMPLES = 40;
+      // Starting at a real size caps the counter-scale at 20x; the early fade hides the pop.
+      const REVEAL_START_SCALE = 0.05;
+
+      function applyTheme() {
+        const isLight = document.documentElement.classList.toggle("light-theme");
+        localStorage.setItem("theme", isLight ? "light" : "dark");
+      }
+
+      // The snapshot box is the large viewport, not innerHeight (they differ with a mobile toolbar).
+      function largeViewport() {
+        const probe = document.createElement("div");
+        probe.style.cssText =
+          "position:fixed;top:0;left:0;width:100lvw;height:100lvh;visibility:hidden;pointer-events:none";
+        document.body.appendChild(probe);
+        const box = probe.getBoundingClientRect();
+        probe.remove();
+        return {
+          width: Math.round(box.width) || window.innerWidth,
+          height: Math.round(box.height) || window.innerHeight,
+        };
+      }
+
+      // One axis of a cubic bezier whose first and last control values are 0 and 1.
+      const bezierAxis = (first, second, t) => {
+        const u = 1 - t;
+        return 3 * u * u * t * first + 3 * u * t * t * second + t * t * t;
+      };
+
+      // How far cubic-bezier(0.4, 0, 0.2, 1) has travelled at a fraction of its duration.
+      function easeAt(timeFraction) {
+        let low = 0;
+        let high = 1;
+        for (let i = 0; i < 24; i++) {
+          const mid = (low + high) / 2;
+          if (bezierAxis(0.4, 0.2, mid) < timeFraction) low = mid;
+          else high = mid;
+        }
+        return bezierAxis(0, 1, (low + high) / 2);
+      }
+
+      // Both tracks come off the same samples, one the scale and one its reciprocal, so
+      // window x content stays 1 the whole way.
+      function scaleTrack(name, invert) {
+        const steps = [];
+        for (let i = 0; i <= REVEAL_SAMPLES; i++) {
+          const t = i / REVEAL_SAMPLES;
+          const scale = REVEAL_START_SCALE + (1 - REVEAL_START_SCALE) * easeAt(t);
+          const value = invert ? 1 / scale : scale;
+          const opacity = invert ? "" : `opacity:${Math.min(1, t / 0.1).toFixed(3)};`;
+          steps.push(
+            `${(t * 100).toFixed(3)}%{transform:scale(${value.toFixed(6)});${opacity}animation-timing-function:linear;}`,
+          );
+        }
+        return `@keyframes ${name}{${steps.join("")}}`;
+      }
+
+      // The tracks depend on the curve alone, so they go in once and get reused.
+      function declareTracks() {
+        if (document.getElementById("theme-reveal-keyframes")) return;
+        const sheet = document.createElement("style");
+        sheet.id = "theme-reveal-keyframes";
+        sheet.textContent =
+          scaleTrack("theme-reveal-window", false) + scaleTrack("theme-reveal-content", true);
+        document.head.appendChild(sheet);
+      }
+
+      let activeReveal = null;
+
+      function toggleTheme(event) {
+        const isTransitionable =
+          document.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (!isTransitionable) {
+          applyTheme();
+          return;
+        }
+
+        const view = largeViewport();
+        // A keyboard press reports 0,0, so start those from the button itself.
+        const fromPointer = event && event.detail > 0;
+        const buttonBox = document.getElementById("theme-toggle").getBoundingClientRect();
+        const x = fromPointer ? event.clientX : buttonBox.left + buttonBox.width / 2;
+        const y = fromPointer ? event.clientY : buttonBox.top + buttonBox.height / 2;
+        const radius = Math.hypot(Math.max(x, view.width - x), Math.max(y, view.height - y));
+
+        const root = document.documentElement;
+        root.style.setProperty("--reveal-x", `${x}px`);
+        root.style.setProperty("--reveal-y", `${y}px`);
+        root.style.setProperty("--reveal-radius", `${radius}px`);
+        root.style.setProperty("--reveal-viewport-width", `${view.width}px`);
+        root.style.setProperty("--reveal-viewport-height", `${view.height}px`);
+        declareTracks();
+
+        // Second click mid-sweep: end the first reveal rather than stacking two.
+        if (activeReveal) activeReveal.skipTransition();
+
+        root.style.viewTransitionName = "theme-out";
+        const reveal = document.startViewTransition(() => {
+          applyTheme();
+          root.style.viewTransitionName = "theme-in";
+        });
+        activeReveal = reveal;
+
+        // `ready` rejects when the browser drops the transition; the theme applied anyway.
+        reveal.ready.catch((error) => {
+          console.debug("Theme reveal was cut short, the theme is applied", error);
+        });
+
+        reveal.finished
+          .catch((error) => {
+            console.warn("Theme reveal did not finish cleanly", error);
+          })
+          .finally(() => {
+            root.style.viewTransitionName = "";
+            if (activeReveal === reveal) activeReveal = null;
+          });
+      }
+    </script>
   </body>
 </html>
