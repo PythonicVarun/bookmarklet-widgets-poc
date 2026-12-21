@@ -1,0 +1,274 @@
+// Shared shell for every widget: opens a Document Picture-in-Picture window (or an in-page
+// panel where PiP isn't available), draws the header, and runs the polling loop.
+//
+// All DOM is built with createElement/textContent. Gmail enforces Trusted Types, so innerHTML
+// throws there, and styles go in through constructed stylesheets so a strict style-src CSP
+// can't block them either.
+
+const REGISTRY_KEY = "__bookmarkletWidgets";
+const MAX_BACKOFF_MS = 5 * 60 * 1000;
+const WINDOW_SIZE = { width: 340, height: 440 };
+
+const STYLES = `
+html, body { height: 100%; margin: 0; }
+.bmw {
+    --bg: #0f1115; --surface: #171a21; --border: #262b35; --text: #e6e8eb; --muted: #9097a3;
+    --accent: #6ea8ff; --up: #3ddc97; --down: #ff6b6b;
+    display: flex; flex-direction: column; height: 100%; box-sizing: border-box;
+    background: var(--bg); color: var(--text);
+    font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: light) {
+    .bmw {
+        --bg: #f6f7f9; --surface: #ffffff; --border: #e2e5ea; --text: #1d2025; --muted: #5d6470;
+        --accent: #2b5fd9; --up: #0a8a55; --down: #cc2b2b;
+    }
+}
+.bmw *, .bmw *::before, .bmw *::after { box-sizing: inherit; }
+.bmw-header {
+    display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+    background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.bmw-title { flex: 1; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bmw-updated { color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.bmw-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.bmw-dot[data-state="ok"] { background: var(--up); }
+.bmw-dot[data-state="error"] { background: var(--down); }
+.bmw-dot[data-state="loading"] { background: var(--accent); animation: bmw-pulse 1s ease-in-out infinite; }
+@keyframes bmw-pulse { 50% { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) { .bmw-dot { animation: none !important; } }
+.bmw-icon {
+    all: unset; cursor: pointer; display: grid; place-items: center;
+    width: 22px; height: 22px; border-radius: 6px; color: var(--muted);
+}
+.bmw-icon:hover { background: var(--border); color: var(--text); }
+.bmw-icon:focus-visible { outline: 2px solid var(--accent); }
+.bmw-error {
+    margin: 0; padding: 8px 10px; font-size: 12px; color: var(--down);
+    background: color-mix(in srgb, var(--down) 14%, transparent); border-bottom: 1px solid var(--border);
+}
+.bmw-error[hidden] { display: none; }
+.bmw-body { flex: 1; overflow: auto; padding: 10px; display: flex; flex-direction: column; gap: 12px; }
+.bmw-footer { padding: 8px 10px; border-top: 1px solid var(--border); background: var(--surface); }
+.bmw-footer:empty { display: none; }
+
+/* Building blocks for the site renderers. */
+.bmw-section-title {
+    margin: 0 0 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--muted);
+}
+.bmw-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.bmw-row {
+    display: flex; align-items: baseline; gap: 8px; padding: 6px 8px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+}
+.bmw-row-main { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.bmw-sub { display: block; font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.bmw-num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.bmw-up { color: var(--up); }
+.bmw-down { color: var(--down); }
+.bmw-muted { color: var(--muted); }
+.bmw-badge {
+    display: inline-block; padding: 1px 8px; font-size: 11px; border-radius: 999px;
+    border: 1px solid var(--border); color: var(--muted);
+}
+.bmw-badge[data-tone="up"] { color: var(--up); border-color: currentColor; }
+.bmw-badge[data-tone="down"] { color: var(--down); border-color: currentColor; }
+.bmw-form { display: flex; gap: 6px; }
+.bmw-input {
+    flex: 1; min-width: 0; padding: 4px 8px; font: inherit; color: var(--text);
+    background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+}
+.bmw-input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.bmw-button {
+    padding: 4px 10px; font: inherit; font-weight: 500; cursor: pointer;
+    color: #fff; background: var(--accent); border: 0; border-radius: 6px;
+}
+`;
+
+export class HttpError extends Error {
+    constructor(response) {
+        super(`HTTP ${response.status} from ${new URL(response.url).pathname}`);
+        this.name = "HttpError";
+        this.status = response.status;
+    }
+}
+
+export const fetchOk = async (url, init) => {
+    const response = await fetch(url, init);
+    if (!response.ok) throw new HttpError(response);
+    return response;
+};
+
+// Tiny hyperscript helper bound to whichever document the widget lives in.
+const createElementFactory =
+    (doc) =>
+    (tag, props = {}, ...children) => {
+        const element = doc.createElement(tag);
+        for (const [key, value] of Object.entries(props ?? {})) {
+            if (value == null || value === false) continue;
+            if (key.startsWith("on")) element.addEventListener(key.slice(2).toLowerCase(), value);
+            else if (key === "class") element.className = value;
+            else element.setAttribute(key, value === true ? "" : String(value));
+        }
+        const nodes = children.flat(Infinity).filter((child) => child != null && child !== false);
+        element.append(...nodes.map((child) => (typeof child === "object" ? child : String(child))));
+        return element;
+    };
+
+const adoptStyles = (target, win) => {
+    const sheet = new win.CSSStyleSheet();
+    sheet.replaceSync(STYLES);
+    target.adoptedStyleSheets = [sheet];
+};
+
+const openPipContainer = async (title) => {
+    const pip = await window.documentPictureInPicture.requestWindow(WINDOW_SIZE);
+    pip.document.title = title;
+    adoptStyles(pip.document, pip);
+    return {
+        mode: "pip",
+        doc: pip.document,
+        mount: pip.document.body,
+        close: () => pip.close(),
+        onClosed: (callback) => pip.addEventListener("pagehide", callback, { once: true }),
+    };
+};
+
+// Fallback for browsers without Document PiP. Lives inside the page, so it hides with the tab.
+const openPanelContainer = () => {
+    const host = document.createElement("div");
+    Object.assign(host.style, {
+        position: "fixed",
+        right: "16px",
+        bottom: "16px",
+        width: `${WINDOW_SIZE.width}px`,
+        height: `${WINDOW_SIZE.height}px`,
+        zIndex: "2147483647",
+        borderRadius: "12px",
+        overflow: "hidden",
+        boxShadow: "0 12px 40px rgba(0, 0, 0, 0.35)",
+    });
+    const shadow = host.attachShadow({ mode: "open" });
+    adoptStyles(shadow, window);
+    const mount = document.createElement("div");
+    shadow.append(mount);
+    document.documentElement.append(host);
+
+    const closedCallbacks = [];
+    return {
+        mode: "panel",
+        doc: document,
+        mount,
+        close: () => {
+            host.remove();
+            closedCallbacks.forEach((callback) => callback());
+        },
+        onClosed: (callback) => closedCallbacks.push(callback),
+    };
+};
+
+const openContainer = async (title) => {
+    if ("documentPictureInPicture" in window) {
+        try {
+            return await openPipContainer(title);
+        } catch (error) {
+            // Usually NotAllowedError: no user gesture (e.g. run from the console).
+            console.warn("[bookmarklet-widget] Picture-in-Picture refused, using an in-page panel", error);
+        }
+    }
+    return openPanelContainer();
+};
+
+const formatTime = (date) =>
+    date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+/**
+ * site: {
+ *   id, title, intervalMs,
+ *   host: RegExp the hostname must match, homeUrl: where to send people otherwise,
+ *   fetchState(): Promise<state>,
+ *   render(state, { h, refresh }): Node | Node[],
+ *   footer?({ h, refresh }): Node | Node[]   rendered once, survives refreshes (inputs live here),
+ *   describeError?(error): string            friendlier message for known failures,
+ * }
+ */
+export const createWidget = async (site) => {
+    const registry = (window[REGISTRY_KEY] ??= {});
+    // Clicking the bookmarklet again closes the widget.
+    if (registry[site.id]) {
+        registry[site.id].close();
+        return;
+    }
+    if (!site.host.test(location.hostname)) {
+        window.alert(`This widget runs on ${site.homeUrl}\nOpen it there, then click the bookmark again.`);
+        return;
+    }
+
+    const container = await openContainer(site.title);
+    registry[site.id] = container;
+    const h = createElementFactory(container.doc);
+
+    const dot = h("span", { class: "bmw-dot", "data-state": "loading" });
+    const updated = h("span", { class: "bmw-updated" }, "loading…");
+    const errorBanner = h("p", { class: "bmw-error", role: "alert", hidden: true });
+    const body = h("main", { class: "bmw-body", "aria-live": "polite" });
+    const footer = h("footer", { class: "bmw-footer" });
+
+    let timer = 0;
+    let failures = 0;
+    let inFlight = false;
+    let closed = false;
+
+    const schedule = () => {
+        const delay = Math.min(site.intervalMs * 2 ** failures, MAX_BACKOFF_MS);
+        timer = setTimeout(refresh, delay);
+    };
+
+    const refresh = async () => {
+        clearTimeout(timer);
+        if (closed || inFlight) return;
+        inFlight = true;
+        dot.dataset.state = "loading";
+        try {
+            const state = await site.fetchState();
+            if (closed) return;
+            body.replaceChildren(...[site.render(state, { h, refresh })].flat());
+            failures = 0;
+            errorBanner.hidden = true;
+            dot.dataset.state = "ok";
+            updated.textContent = formatTime(new Date());
+        } catch (error) {
+            failures += 1;
+            console.error(`[bookmarklet-widget:${site.id}]`, error);
+            errorBanner.textContent = site.describeError?.(error) ?? error.message;
+            errorBanner.hidden = false;
+            dot.dataset.state = "error";
+        } finally {
+            inFlight = false;
+        }
+        if (!closed) schedule();
+    };
+
+    const header = h(
+        "header",
+        { class: "bmw-header" },
+        dot,
+        h("span", { class: "bmw-title" }, site.title),
+        updated,
+        h("button", { class: "bmw-icon", title: "Refresh now", "aria-label": "Refresh", onclick: refresh }, "↻"),
+        h("button", { class: "bmw-icon", title: "Close", "aria-label": "Close", onclick: container.close }, "✕"),
+    );
+
+    if (site.footer) footer.append(...[site.footer({ h, refresh })].flat());
+    container.mount.classList.add("bmw");
+    container.mount.append(header, errorBanner, body, footer);
+
+    container.onClosed(() => {
+        closed = true;
+        clearTimeout(timer);
+        delete registry[site.id];
+    });
+
+    await refresh();
+};
