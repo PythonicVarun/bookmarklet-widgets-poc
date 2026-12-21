@@ -7,7 +7,7 @@ Planned widgets:
 - **Gmail**: threads waiting on your reply, mail you sent that's had no reply for 2+ days, and unread mail. Click a row to open the thread.
 - **Gemini**: whether a response is still generating or done, so you can stop watching the tab
 - **ChatGPT** and **Claude**: same as Gemini, for chatgpt.com and claude.ai
-- **NSE**: market status, indices and a small watchlist
+- **NSE**: market open/closed, NIFTY 50, BANK and IT, and a watchlist you can add symbols to
 
 > Work in progress. Needs Chrome or Edge 116+ for the pop-out window.
 
