@@ -18,7 +18,7 @@ from urllib.parse import quote
 ROOT = Path(__file__).parent
 SRC = ROOT / "src"
 INDEX = ROOT / "index.html"
-SHARED_MODULES = {"widget-shell.js"}
+SHARED_MODULES = {"widget-shell.js", "chat-status.js"}
 ESBUILD = ["npx", "--yes", "esbuild@0.25.0"]
 ESBUILD_FLAGS = [
     "--bundle",
