@@ -83,6 +83,11 @@ button.bmw-row:focus-visible { outline: 2px solid var(--accent); outline-offset:
 }
 .bmw-badge[data-tone="up"] { color: var(--up); border-color: currentColor; }
 .bmw-badge[data-tone="down"] { color: var(--down); border-color: currentColor; }
+.bmw-badge[data-tone="accent"] { color: var(--accent); border-color: currentColor; }
+.bmw-attention { animation: bmw-flash 0.8s ease-in-out 4; }
+@keyframes bmw-flash { 50% { background: color-mix(in srgb, var(--up) 25%, var(--surface)); } }
+@media (prefers-reduced-motion: reduce) { .bmw-attention { animation: none; } }
+.bmw-clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; margin: 0; }
 .bmw-form { display: flex; gap: 6px; }
 .bmw-input {
     flex: 1; min-width: 0; padding: 4px 8px; font: inherit; color: var(--text);
@@ -200,6 +205,8 @@ const formatTime = (date) =>
  *   render(state, { h, refresh }): Node | Node[],
  *   footer?({ h, refresh }): Node | Node[]   rendered once, survives refreshes (inputs live here),
  *   describeError?(error): string            friendlier message for known failures,
+ *   subscribe?(onChange): unsubscribe         call onChange when the page changes, for widgets
+ *                                             that watch the DOM instead of polling an API,
  * }
  */
 export const createWidget = async (site) => {
@@ -227,6 +234,7 @@ export const createWidget = async (site) => {
     let timer = 0;
     let failures = 0;
     let inFlight = false;
+    let rerun = false;
     let closed = false;
 
     const schedule = () => {
@@ -237,7 +245,12 @@ export const createWidget = async (site) => {
     // manual: the user asked for this (bookmarklet click, ↻, or an action inside the widget).
     const refresh = async ({ manual = true } = {}) => {
         clearTimeout(timer);
-        if (closed || inFlight) return;
+        if (closed) return;
+        // A change that lands mid-refresh gets one follow-up refresh instead of being lost.
+        if (inFlight) {
+            rerun = true;
+            return;
+        }
         inFlight = true;
         dot.dataset.state = "loading";
         try {
@@ -257,7 +270,13 @@ export const createWidget = async (site) => {
         } finally {
             inFlight = false;
         }
-        if (!closed) schedule();
+        if (closed) return;
+        if (rerun) {
+            rerun = false;
+            refresh({ manual: false });
+            return;
+        }
+        schedule();
     };
 
     const header = h(
@@ -274,9 +293,12 @@ export const createWidget = async (site) => {
     container.mount.classList.add("bmw");
     container.mount.append(header, errorBanner, body, footer);
 
+    const unsubscribe = site.subscribe?.(() => refresh({ manual: false }));
+
     container.onClosed(() => {
         closed = true;
         clearTimeout(timer);
+        unsubscribe?.();
         delete registry[site.id];
     });
 
