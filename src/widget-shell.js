@@ -12,16 +12,16 @@ const WINDOW_SIZE = { width: 340, height: 440 };
 const STYLES = `
 html, body { height: 100%; margin: 0; }
 .bmw {
-    --bg: #0f1115; --surface: #171a21; --border: #262b35; --text: #e6e8eb; --muted: #9097a3;
-    --accent: #6ea8ff; --up: #3ddc97; --down: #ff6b6b;
+    --bg: #0a0a0f; --surface: #1a1a28; --border: #2a2a3d; --text: #e8e8f0; --muted: #9a9ab0;
+    --accent: #7c5cfc; --up: #4cdb8a; --down: #fc5c5c;
     display: flex; flex-direction: column; height: 100%; box-sizing: border-box;
     background: var(--bg); color: var(--text);
-    font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font: 13px/1.4 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 @media (prefers-color-scheme: light) {
     .bmw {
-        --bg: #f6f7f9; --surface: #ffffff; --border: #e2e5ea; --text: #1d2025; --muted: #5d6470;
-        --accent: #2b5fd9; --up: #0a8a55; --down: #cc2b2b;
+        --bg: #f4f4fb; --surface: #ffffff; --border: #e2e2ef; --text: #1a1a2e; --muted: #555570;
+        --accent: #6a4ce0; --up: #2aaa66; --down: #d94444;
     }
 }
 .bmw *, .bmw *::before, .bmw *::after { box-sizing: inherit; }
