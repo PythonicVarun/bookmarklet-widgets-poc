@@ -3,7 +3,7 @@ import { createWidget } from "./widget-shell.js";
 // Shared "is my AI chat still answering?" widget. Reads the open tab's DOM only, no API calls.
 // Each site gives its selectors:
 //   responses: every answer in the chat, in order
-//   text:      the answer text inside one response (omit to use the response itself)
+//   text:      the answer text inside one response, last match wins (omit to use the response itself)
 //   generating: an element present exactly while an answer streams (often the stop button)
 //   chatPath:  pathname of a saved chat
 //   readTitle: the chat title, or "" when the page has none yet
@@ -19,7 +19,8 @@ const snippetOf = (text) => (text.length > SNIPPET_LENGTH ? `${text.slice(0, SNI
 const readChat = (site) => {
     const responses = document.querySelectorAll(site.responses);
     const last = responses[responses.length - 1];
-    const textNode = site.text ? last?.querySelector(site.text) : last;
+    // The last match: a reply split by tool use (Claude) ends with the actual answer.
+    const textNode = site.text ? [...(last?.querySelectorAll(site.text) ?? [])].pop() : last;
     const generating = Boolean(document.querySelector(site.generating));
     return {
         path: location.pathname,
