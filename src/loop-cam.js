@@ -1,6 +1,7 @@
 // bookmarklet: 🎥 Loop camera
-// about: On meet.google.com. Record short named clips of yourself, or make a text card like "Be right back", then pick "Loop camera" in Meet's camera menu to send it instead of the live camera.
+// about: On meet.google.com. Pick "Loop camera" in Meet's camera menu once, then switch from the widget between your live camera, short recorded clips of yourself, and a text card like "Be right back".
 import { createWidget } from "./widget-shell.js";
+import { openCameraSource } from "./loop-cam/camera.js";
 import { announceDeviceChange, installLoopDevice } from "./loop-cam/devices.js";
 import { createCardSource, DEFAULT_CARD, PRESETS, THEMES, TIMER_MINUTES, themeById } from "./loop-cam/card.js";
 import { createClipSource, createPlayer, prepareClip } from "./loop-cam/player.js";
@@ -16,6 +17,7 @@ const SAVED_TEXTS_KEY = "loop-cam:saved-texts";
 const MAX_SAVED_TEXTS = 20;
 // activeId for the text card; clip ids are UUIDs (or "current"), so they never clash.
 const CARD_ID = "card";
+const LIVE_ID = "live";
 // Longer takes give the sequencer more matching frames to jump between, so repeats are rarer.
 // 60 s at 720p is about 1,800 frames, 150-200 MB in IndexedDB.
 const LENGTH_CHOICES = [15, 30, 60];
@@ -68,7 +70,9 @@ const createLoopCam = () => {
         listeners.forEach((listener) => listener());
     };
     const player = createPlayer({ onUseChange: () => update({}) });
-    const getRealCamera = installLoopDevice(() => (player.settings ? player : null));
+    const { getRealCamera, lastRealVideo } = installLoopDevice(() => (player.settings ? player : null));
+    // The open real camera while live is showing; closed (light off) whenever something else is.
+    let liveSource = null;
     // drawCardThumb is defined further down; it's only called once the countdown ticks.
     const cardSource = createCardSource(state.card, { onTick: () => drawCardThumb() });
 
@@ -87,6 +91,10 @@ const createLoopCam = () => {
     const play = (id, source) => {
         const wasListed = Boolean(player.settings);
         player.setSource(source);
+        if (id !== LIVE_ID && liveSource) {
+            liveSource.stop();
+            liveSource = null;
+        }
         if (id) localStorage.setItem(ACTIVE_KEY, id);
         else localStorage.removeItem(ACTIVE_KEY);
         update({ activeId: id, switchingTo: null });
@@ -94,6 +102,26 @@ const createLoopCam = () => {
     };
 
     const showCard = () => play(CARD_ID, cardSource);
+
+    // Switches to the real camera, the one Meet last used. The previous source keeps playing
+    // until the camera's first frame is in, so the switch has no blank.
+    const goLive = () =>
+        guard("Could not open your camera", async () => {
+            if (state.activeId === LIVE_ID || state.switchingTo) return;
+            update({ switchingTo: LIVE_ID, error: null });
+            try {
+                const source = await openCameraSource(getRealCamera, lastRealVideo() ?? RECORD_CONSTRAINTS.video);
+                // Something else was picked while the camera was opening: that choice wins.
+                if (state.switchingTo !== LIVE_ID) {
+                    source.stop();
+                    return;
+                }
+                liveSource = source;
+                play(LIVE_ID, liveSource);
+            } finally {
+                update({ switchingTo: null });
+            }
+        });
 
     // Changes the card, live. redraw: false for typing, so the input being typed in isn't
     // rebuilt under the cursor; the card itself still updates on every key.
@@ -217,6 +245,10 @@ const createLoopCam = () => {
                     update({ tab: "card" });
                     return;
                 }
+                if (saved === LIVE_ID) {
+                    await goLive();
+                    return;
+                }
                 const start = clips.find((clip) => clip.id === saved) ?? clips[clips.length - 1];
                 if (start) await activate(start.id);
             } finally {
@@ -233,6 +265,7 @@ const createLoopCam = () => {
         record,
         activate,
         showCard,
+        goLive,
         editCard,
         setTimer,
         saveText,
@@ -266,7 +299,7 @@ const totalBytes = (clips) => clips.reduce((total, clip) => total + (clip.bytes 
 
 const TIPS = "Sit the way you do in a call: eyes on the screen, blink, small nods. No talking.";
 const MIRROR_NOTE = "Text looks reversed in your own Meet preview because Meet mirrors your self-view. Everyone else sees it the right way round.";
-const HOW_TO_USE = "In Meet, open ⌄ next to the camera button and pick “Loop camera”. Click a clip to switch, even mid-call.";
+const HOW_TO_USE = "In Meet, open ⌄ next to the camera button and pick “Loop camera” once. Then switch here between live, a clip or the card, even mid-call.";
 
 // What's happening right now: a hint when idle, a badge and progress bar while recording.
 const statusArea = (h, state) => {
@@ -357,7 +390,7 @@ const renameRow = (h, clip, state) => {
 const clipTag = (clip, state) => {
     if (clip.id === state.switchingTo) return { text: "loading…", tone: "accent" };
     if (clip.id !== state.activeId) return null;
-    return loopCam.player.inUse() ? { text: "live in Meet", tone: "up" } : { text: "active", tone: "accent" };
+    return loopCam.player.inUse() ? { text: "in Meet", tone: "up" } : { text: "active", tone: "accent" };
 };
 
 const clipRow = (h, clip, state, busy) => {
@@ -397,6 +430,28 @@ const clipList = (h, state, busy) =>
         ),
     );
 
+// What "Loop camera" is carrying right now, with the way back to the live camera.
+const sendingLabel = (state) => {
+    if (state.activeId === LIVE_ID) return "your live camera";
+    if (state.activeId === CARD_ID) return `the card “${state.card.title.trim() || "(blank)"}”`;
+    return state.clips.find((clip) => clip.id === state.activeId)?.name ?? "nothing yet";
+};
+
+const sendingBar = (h, state, busy) => {
+    const inMeet = loopCam.player.inUse();
+    const live = state.activeId === LIVE_ID;
+    const opening = state.switchingTo === LIVE_ID;
+    const control = live
+        ? h("span", { class: "bmw-badge", "data-tone": "up" }, "● Live")
+        : h("button", { class: "bmw-small", "data-tone": "accent", disabled: busy || Boolean(state.switchingTo), onclick: () => loopCam.goLive() }, opening ? "Opening camera…" : "● Go live");
+    return h(
+        "div",
+        { class: "bmw-form" },
+        h("p", { class: "bmw-hint bmw-spacer" }, `${inMeet ? "Meet is getting" : "Ready to send"}: ${sendingLabel(state)}`),
+        control,
+    );
+};
+
 const tabs = (h, state) =>
     h(
         "div",
@@ -429,7 +484,7 @@ const cardStatus = (h, state, busy) => {
     return h(
         "div",
         { class: "bmw-form" },
-        h("span", { class: "bmw-badge", "data-tone": live ? "up" : "accent" }, live ? "live in Meet" : "active"),
+        h("span", { class: "bmw-badge", "data-tone": live ? "up" : "accent" }, live ? "in Meet" : "active"),
         h("p", { class: "bmw-hint bmw-spacer" }, live ? "Edits show up straight away." : "Pick “Loop camera” in Meet to send it."),
     );
 };
@@ -570,7 +625,7 @@ const render = (state, { h }) => {
     const busy = BUSY_PHASES.includes(state.phase);
     const content = state.tab === "card" ? cardPanel(h, state, busy) : [recordCard(h, state, busy), clipList(h, state, busy)];
     if (state.tab !== "card") cardThumb = null;
-    return [tabs(h, state), ...content];
+    return [sendingBar(h, state, busy), tabs(h, state), ...content];
 };
 
 // The preview shows the camera while recording and the active clip the rest of the time, and
@@ -585,8 +640,8 @@ const createPreview = (h) => {
         const { camera } = loopCam.state;
         const wanted = camera ?? loopStream;
         if (video.srcObject !== wanted) video.srcObject = wanted;
-        // Mirrored while recording, like a selfie view; the loop plays as Meet will send it.
-        video.style.transform = camera ? "scaleX(-1)" : "";
+        // Mirrored while recording or live, like a selfie view; clips play as Meet will send them.
+        video.style.transform = camera || loopCam.state.activeId === LIVE_ID ? "scaleX(-1)" : "";
         // The card tab has its own preview, so this one steps aside there.
         const nothingToShow = !loopCam.player.settings || loopCam.state.tab === "card";
         video.parentElement?.toggleAttribute("hidden", !camera && nothingToShow);
