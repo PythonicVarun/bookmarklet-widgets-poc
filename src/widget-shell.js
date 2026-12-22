@@ -48,7 +48,7 @@ html, body { height: 100%; margin: 0; }
     background: color-mix(in srgb, var(--down) 14%, transparent); border-bottom: 1px solid var(--border);
 }
 .bmw-error[hidden] { display: none; }
-.bmw-body { flex: 1; overflow: auto; padding: 10px; display: flex; flex-direction: column; gap: 12px; }
+.bmw-body { flex: 1; min-height: 0; overflow: auto; padding: 10px; display: flex; flex-direction: column; gap: 12px; }
 .bmw-footer { padding: 8px 10px; border-top: 1px solid var(--border); background: var(--surface); }
 .bmw-footer:empty { display: none; }
 
@@ -98,6 +98,35 @@ button.bmw-row:focus-visible { outline: 2px solid var(--accent); outline-offset:
     padding: 4px 10px; font: inherit; font-weight: 500; cursor: pointer;
     color: #fff; background: var(--accent); border: 0; border-radius: 6px;
 }
+.bmw-button:disabled { opacity: 0.5; cursor: default; }
+.bmw-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.bmw-small {
+    all: unset; cursor: pointer; padding: 1px 8px; font-size: 11px; border-radius: 999px;
+    border: 1px solid var(--border); color: var(--muted);
+}
+.bmw-small[data-tone="down"] { color: var(--down); border-color: currentColor; }
+.bmw-small:focus-visible { outline: 2px solid var(--accent); }
+.bmw-segmented {
+    display: inline-flex; gap: 2px; padding: 2px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+}
+.bmw-segmented > button {
+    all: unset; cursor: pointer; padding: 3px 10px; font-size: 12px; border-radius: 6px;
+    color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.bmw-segmented > button[aria-pressed="true"] {
+    background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+.bmw-segmented > button:disabled { cursor: default; opacity: 0.5; }
+.bmw-segmented > button:focus-visible { outline: 2px solid var(--accent); }
+.bmw-spacer { flex: 1; }
+.bmw-hint { margin: 0; font-size: 12px; color: var(--muted); }
+.bmw-progress { height: 4px; border-radius: 999px; background: var(--border); overflow: hidden; }
+.bmw-progress > span { display: block; height: 100%; background: var(--accent); transition: width 0.3s linear; }
+/* The in-page panel sizes to its content, up to the window height, then scrolls. */
+.bmw[data-mode="panel"] { height: auto; min-height: 0; }
+.bmw[data-mode="panel"] .bmw-header { cursor: move; touch-action: none; }
+.bmw[data-mode="panel"] .bmw-header button { cursor: pointer; }
 `;
 
 export class HttpError extends Error {
@@ -149,7 +178,31 @@ const openPipContainer = async (title) => {
     };
 };
 
-// Fallback for browsers without Document PiP. Lives inside the page, so it hides with the tab.
+// Lets the in-page panel be dragged by its header, kept inside the viewport.
+const makeDraggable = (host, handle) => {
+    handle.addEventListener("pointerdown", (event) => {
+        if (event.button !== 0 || event.target.closest("button")) return;
+        const box = host.getBoundingClientRect();
+        const offset = { x: event.clientX - box.left, y: event.clientY - box.top };
+        const move = (moveEvent) => {
+            const left = Math.min(Math.max(moveEvent.clientX - offset.x, 0), window.innerWidth - box.width);
+            const top = Math.min(Math.max(moveEvent.clientY - offset.y, 0), window.innerHeight - box.height);
+            Object.assign(host.style, { left: `${left}px`, top: `${top}px`, right: "auto", bottom: "auto" });
+        };
+        const stop = () => {
+            handle.removeEventListener("pointermove", move);
+            handle.removeEventListener("pointerup", stop);
+            handle.removeEventListener("pointercancel", stop);
+        };
+        handle.setPointerCapture(event.pointerId);
+        handle.addEventListener("pointermove", move);
+        handle.addEventListener("pointerup", stop);
+        handle.addEventListener("pointercancel", stop);
+    });
+};
+
+// A panel inside the page. Used where PiP isn't available, or when the widget is set to it.
+// It hides with the tab.
 const openPanelContainer = () => {
     const host = document.createElement("div");
     Object.assign(host.style, {
@@ -157,7 +210,9 @@ const openPanelContainer = () => {
         right: "16px",
         bottom: "16px",
         width: `${WINDOW_SIZE.width}px`,
-        height: `${WINDOW_SIZE.height}px`,
+        maxHeight: `${WINDOW_SIZE.height}px`,
+        display: "flex",
+        flexDirection: "column",
         zIndex: "2147483647",
         borderRadius: "12px",
         overflow: "hidden",
@@ -174,6 +229,7 @@ const openPanelContainer = () => {
         mode: "panel",
         doc: document,
         mount,
+        makeDraggable: (handle) => makeDraggable(host, handle),
         close: () => {
             host.remove();
             closedCallbacks.forEach((callback) => callback());
@@ -182,8 +238,10 @@ const openPanelContainer = () => {
     };
 };
 
-const openContainer = async (title) => {
-    if ("documentPictureInPicture" in window) {
+const pipSupported = () => "documentPictureInPicture" in window;
+
+const openContainer = async (title, preferred) => {
+    if (preferred === "pip" && pipSupported()) {
         try {
             return await openPipContainer(title);
         } catch (error) {
@@ -193,6 +251,10 @@ const openContainer = async (title) => {
     }
     return openPanelContainer();
 };
+
+// Which container a switchable widget opens in, remembered per widget on this site.
+const modeKey = (id) => `${REGISTRY_KEY}:${id}:mode`;
+const preferredMode = (site) => (site.switchable ? (localStorage.getItem(modeKey(site.id)) ?? "pip") : "pip");
 
 const formatTime = (date) =>
     date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
@@ -207,6 +269,8 @@ const formatTime = (date) =>
  *   describeError?(error): string            friendlier message for known failures,
  *   subscribe?(onChange): unsubscribe         call onChange when the page changes, for widgets
  *                                             that watch the DOM instead of polling an API,
+ *   switchable?: boolean                      adds a header button to move between a PiP window
+ *                                             and a panel inside the page; the choice is remembered,
  * }
  */
 export const createWidget = async (site) => {
@@ -221,7 +285,7 @@ export const createWidget = async (site) => {
         return;
     }
 
-    const container = await openContainer(site.title);
+    const container = await openContainer(site.title, preferredMode(site));
     registry[site.id] = container;
     const h = createElementFactory(container.doc);
 
@@ -256,7 +320,8 @@ export const createWidget = async (site) => {
         try {
             const state = await site.fetchState({ manual });
             if (closed) return;
-            body.replaceChildren(...[site.render(state, { h, refresh })].flat());
+            const nodes = [site.render(state, { h, refresh })].flat().filter((node) => node != null && node !== false);
+            body.replaceChildren(...nodes);
             failures = 0;
             errorBanner.hidden = true;
             dot.dataset.state = "ok";
@@ -279,6 +344,31 @@ export const createWidget = async (site) => {
         schedule();
     };
 
+    const teardown = () => {
+        if (closed) return;
+        closed = true;
+        clearTimeout(timer);
+        unsubscribe?.();
+        delete registry[site.id];
+    };
+
+    // Reopens the widget in the other container. Runs inside the click, so PiP still has the
+    // user gesture it needs.
+    const switchMode = () => {
+        const next = container.mode === "pip" ? "panel" : "pip";
+        localStorage.setItem(modeKey(site.id), next);
+        teardown();
+        container.close();
+        createWidget(site).catch((error) => console.error(`[bookmarklet-widget:${site.id}] could not reopen`, error));
+    };
+
+    const modeButton =
+        site.switchable &&
+        (container.mode === "pip"
+            ? h("button", { class: "bmw-icon", title: "Show inside the page", "aria-label": "Show inside the page", onclick: switchMode }, "⤓")
+            : pipSupported() &&
+              h("button", { class: "bmw-icon", title: "Pop out into a floating window", "aria-label": "Pop out", onclick: switchMode }, "⧉"));
+
     const header = h(
         "header",
         { class: "bmw-header" },
@@ -286,21 +376,18 @@ export const createWidget = async (site) => {
         h("span", { class: "bmw-title" }, site.title),
         updated,
         h("button", { class: "bmw-icon", title: "Refresh now", "aria-label": "Refresh", onclick: () => refresh() }, "↻"),
+        modeButton,
         h("button", { class: "bmw-icon", title: "Close", "aria-label": "Close", onclick: container.close }, "✕"),
     );
 
     if (site.footer) footer.append(...[site.footer({ h, refresh })].flat());
     container.mount.classList.add("bmw");
+    container.mount.dataset.mode = container.mode;
     container.mount.append(header, errorBanner, body, footer);
+    container.makeDraggable?.(header);
 
     const unsubscribe = site.subscribe?.(() => refresh({ manual: false }));
-
-    container.onClosed(() => {
-        closed = true;
-        clearTimeout(timer);
-        unsubscribe?.();
-        delete registry[site.id];
-    });
+    container.onClosed(teardown);
 
     await refresh();
 };
