@@ -2,7 +2,7 @@
 // about: On meet.google.com. Record short named clips of yourself, or make a text card like "Be right back", then pick "Loop camera" in Meet's camera menu to send it instead of the live camera.
 import { createWidget } from "./widget-shell.js";
 import { announceDeviceChange, installLoopDevice } from "./loop-cam/devices.js";
-import { createCardSource, DEFAULT_CARD, PRESETS, THEMES, themeById } from "./loop-cam/card.js";
+import { createCardSource, DEFAULT_CARD, PRESETS, THEMES, TIMER_MINUTES, themeById } from "./loop-cam/card.js";
 import { createClipSource, createPlayer, prepareClip } from "./loop-cam/player.js";
 import { recordClip } from "./loop-cam/recorder.js";
 import { deleteClip, listClips, loadClip, renameClip, saveClip } from "./loop-cam/store.js";
@@ -37,7 +37,7 @@ const createLoopCam = () => {
     const state = {
         phase: "loading",
         tab: "clips", // "clips" | "card"
-        card: loadCard(), // { title, subtitle, theme }
+        card: loadCard(), // { title, subtitle, theme, timer }
         seconds: LENGTH_CHOICES[0],
         countdown: 0,
         progress: 0,
@@ -47,6 +47,7 @@ const createLoopCam = () => {
         camera: null,
         error: null,
         newName: "", // typed into the name box, kept here so a redraw doesn't lose it
+        customMinutes: "", // typed into the custom countdown box, same reason
         renaming: null, // { id, draft }
         confirmDelete: null, // id waiting for a second click
     };
@@ -57,7 +58,8 @@ const createLoopCam = () => {
     };
     const player = createPlayer({ onUseChange: () => update({}) });
     const getRealCamera = installLoopDevice(() => (player.settings ? player : null));
-    const cardSource = createCardSource(state.card);
+    // drawCardThumb is defined further down; it's only called once the countdown ticks.
+    const cardSource = createCardSource(state.card, { onTick: () => drawCardThumb() });
 
     // Runs an action and shows its error in the widget instead of losing it.
     const guard = async (label, action) => {
@@ -90,6 +92,10 @@ const createLoopCam = () => {
         cardSource.update(state.card);
         if (redraw) update({});
     };
+
+    // Starts (or restarts) the card's countdown, or clears it with 0.
+    const setTimer = (minutes) =>
+        editCard({ timer: minutes ? { minutes, until: Date.now() + minutes * 60_000 } : null });
 
     const activate = (id) =>
         guard("Could not load the clip", async () => {
@@ -203,6 +209,7 @@ const createLoopCam = () => {
         activate,
         showCard,
         editCard,
+        setTimer,
         rename,
         remove,
         listen: (listener) => {
@@ -411,6 +418,54 @@ const textInput = (h, field, label, placeholder, value) =>
         },
     });
 
+const MAX_CUSTOM_MINUTES = 480;
+
+const timerPicker = (h, state) =>
+    h(
+        "div",
+        { class: "bmw-segmented", role: "group", "aria-label": "Countdown" },
+        [0, ...TIMER_MINUTES].map((minutes) => {
+            const selected = (state.card.timer?.minutes ?? 0) === minutes;
+            return h(
+                "button",
+                { "aria-pressed": String(selected), title: minutes && selected ? "Restart the countdown" : null, onclick: () => loopCam.setTimer(minutes) },
+                minutes ? `${minutes} min` : "Off",
+            );
+        }),
+    );
+
+// The typed minutes as a number, or null unless it's a whole number from 1 to MAX_CUSTOM_MINUTES.
+const parseMinutes = (draft) => {
+    const minutes = Number(draft);
+    return Number.isInteger(minutes) && minutes >= 1 && minutes <= MAX_CUSTOM_MINUTES ? minutes : null;
+};
+
+// Any whole number of minutes. Enter or Start runs it.
+const customTimer = (h, state) => {
+    const start = (event) => {
+        event.preventDefault();
+        const minutes = parseMinutes(state.customMinutes);
+        if (minutes) loopCam.setTimer(minutes);
+    };
+    const input = h("input", {
+        class: "bmw-input",
+        type: "number",
+        min: 1,
+        max: MAX_CUSTOM_MINUTES,
+        step: 1,
+        inputmode: "numeric",
+        placeholder: "Custom minutes, e.g. 45",
+        "aria-label": "Custom countdown in minutes",
+        value: state.customMinutes,
+        oninput: (event) => {
+            state.customMinutes = event.target.value;
+            button.disabled = !parseMinutes(event.target.value);
+        },
+    });
+    const button = h("button", { class: "bmw-button", type: "submit", disabled: !parseMinutes(state.customMinutes) }, "Start");
+    return h("form", { class: "bmw-form", onsubmit: start }, input, button);
+};
+
 const themeSwatch = (h, theme, selected) => {
     const swatch = h("button", { class: "bmw-icon", title: theme.name, "aria-label": `${theme.name} theme`, "aria-pressed": String(selected), onclick: () => loopCam.editCard({ theme: theme.id }) });
     Object.assign(swatch.style, {
@@ -436,6 +491,14 @@ const cardPanel = (h, state, busy) => {
             presetChips(h, state),
             textInput(h, "title", "Card text", "Or type your own", state.card.title),
             textInput(h, "subtitle", "Subtitle", "Subtitle (optional), e.g. your name or “Back at 4:30”", state.card.subtitle),
+        ),
+        h(
+            "section",
+            { class: "bmw-list" },
+            h("p", { class: "bmw-section-title" }, "Countdown"),
+            timerPicker(h, state),
+            customTimer(h, state),
+            h("p", { class: "bmw-hint" }, "Shows “Back in 4:32” under the text, ticking down. Click the same time again to restart it."),
         ),
         h(
             "section",
