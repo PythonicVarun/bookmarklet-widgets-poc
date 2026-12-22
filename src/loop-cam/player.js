@@ -60,6 +60,7 @@ export const createPlayer = (clip) => {
     let busy = false;
     let stopTicker = null;
     let users = 0;
+    let pageUsers = 0; // tracks the page asked for, not the widget's own preview
 
     const draw = async (index) => {
         const current = await createImageBitmap(frames[index]);
@@ -96,7 +97,8 @@ export const createPlayer = (clip) => {
     };
 
     // A new track for one consumer. Stopping it (Meet does on camera off or switch) releases it.
-    const createTrack = () => {
+    const createTrack = ({ preview = false } = {}) => {
+        const weight = preview ? 0 : 1;
         const track = generator.clone();
         const stopTrack = track.stop.bind(track);
         let live = true;
@@ -105,12 +107,14 @@ export const createPlayer = (clip) => {
             if (!live) return;
             live = false;
             users -= 1;
+            pageUsers -= weight;
             if (users === 0) stop();
         };
         users += 1;
+        pageUsers += weight;
         stopTicker ??= startTicker(1000 / fps, tick);
         return track;
     };
 
-    return { createTrack, stop, settings: { width, height, frameRate: fps } };
+    return { createTrack, stop, inUse: () => pageUsers > 0, settings: { width, height, frameRate: fps } };
 };
