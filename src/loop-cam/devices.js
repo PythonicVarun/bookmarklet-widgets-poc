@@ -1,6 +1,6 @@
 // Adds a "Loop camera" to the page's camera list. Meet doesn't ask for the camera again when
-// you turn it off and on, but it does when you pick another camera from its menu, so picking
-// this one is what switches to the loop, and picking the real camera switches back.
+// you turn it off and on, but it does when you pick another camera from its menu. Pick this one
+// once; the widget then switches what it carries (your live camera, a clip, the card).
 //
 // Patched on MediaDevices.prototype, so it works even if the page looks the functions up again.
 
@@ -43,13 +43,16 @@ const dressTrack = (track, settings) => {
 };
 
 /**
- * getSource(): the player to take frames from, or null while there's no clip (then the device
- * isn't listed). Returns the original getUserMedia, for recording from the real camera.
+ * getSource(): the player to take frames from, or null while there's nothing to send (then the
+ * device isn't listed). Returns getRealCamera, the original getUserMedia, and
+ * lastRealVideo(), the video constraints the page last asked a real camera for (null if none),
+ * so the widget opens the same camera Meet was using.
  */
 export const installLoopDevice = (getSource) => {
     const proto = MediaDevices.prototype;
     const originalGetUserMedia = proto.getUserMedia;
     const originalEnumerate = proto.enumerateDevices;
+    let lastRealVideo = null;
 
     proto.enumerateDevices = async function enumerateDevices() {
         const devices = await originalEnumerate.call(this);
@@ -59,13 +62,19 @@ export const installLoopDevice = (getSource) => {
 
     proto.getUserMedia = async function getUserMedia(constraints = {}) {
         const source = getSource();
-        if (!source || !asksForLoop(constraints.video)) return originalGetUserMedia.call(this, constraints);
+        if (!source || !asksForLoop(constraints.video)) {
+            if (constraints.video && !asksForLoop(constraints.video)) lastRealVideo = constraints.video;
+            return originalGetUserMedia.call(this, constraints);
+        }
         const audio = constraints.audio ? await originalGetUserMedia.call(this, { audio: constraints.audio }) : null;
         const video = dressTrack(source.createTrack(), source.settings);
         return new MediaStream([...(audio?.getAudioTracks() ?? []), video]);
     };
 
-    return (constraints) => originalGetUserMedia.call(navigator.mediaDevices, constraints);
+    return {
+        getRealCamera: (constraints) => originalGetUserMedia.call(navigator.mediaDevices, constraints),
+        lastRealVideo: () => lastRealVideo,
+    };
 };
 
 // Tells the page its device list changed, so Meet refreshes its camera menu.
