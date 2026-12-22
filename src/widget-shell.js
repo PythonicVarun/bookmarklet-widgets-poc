@@ -107,6 +107,7 @@ button.bmw-row:focus-visible { outline: 2px solid var(--accent); outline-offset:
     border: 1px solid var(--border); color: var(--muted);
 }
 .bmw-small[data-tone="down"] { color: var(--down); border-color: currentColor; }
+.bmw-small[data-tone="accent"] { color: var(--accent); border-color: currentColor; }
 .bmw-small:focus-visible { outline: 2px solid var(--accent); }
 .bmw-segmented {
     display: inline-flex; gap: 2px; padding: 2px;
