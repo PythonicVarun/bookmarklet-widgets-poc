@@ -6,6 +6,7 @@
 // aren't throttled that way, and their messages still arrive on time.
 
 import { buildJumpTable, createSequencer } from "./engine.js";
+import { createSwitchFade } from "./fade.js";
 import { startWorker } from "./worker.js";
 
 const CROSSFADE_SECONDS = 0.4;
@@ -90,6 +91,8 @@ export const createPlayer = ({ onUseChange } = {}) => {
     let stopTicker = null;
     let users = 0;
     let pageUsers = 0; // tracks the page asked for, not the widget's own preview
+    const fade = createSwitchFade();
+    let crossfade = true;
 
     const tick = async () => {
         if (busy || !source) return; // a slow decode drops a frame instead of queueing them up
@@ -98,7 +101,7 @@ export const createPlayer = ({ onUseChange } = {}) => {
         try {
             await current.nextFrame();
             if (current !== source) return; // the source changed while this frame was drawn
-            await writer.write(new VideoFrame(current.canvas, { timestamp: Math.round(performance.now() * 1000) }));
+            await writer.write(new VideoFrame(fade.frameFor(current), { timestamp: Math.round(performance.now() * 1000) }));
         } catch (error) {
             console.error("[loop-cam] could not draw a frame", error);
         } finally {
@@ -116,8 +119,11 @@ export const createPlayer = ({ onUseChange } = {}) => {
         if (source && users > 0) stopTicker = startTicker(1000 / source.fps, tick);
     };
 
-    // null stops sending; tracks already handed out keep their last frame.
+    // null stops sending; tracks already handed out keep their last frame. With crossfade on, a
+    // switch between two sources dissolves instead of cutting.
     const setSource = (next) => {
+        if (crossfade && source && next && next !== source) fade.begin(source.canvas);
+        else fade.cancel();
         source = next;
         start();
     };
@@ -146,6 +152,10 @@ export const createPlayer = ({ onUseChange } = {}) => {
 
     return {
         setSource,
+        setCrossfade: (on) => {
+            crossfade = on;
+            if (!on) fade.cancel();
+        },
         createTrack,
         inUse: () => pageUsers > 0,
         // null while there's nothing to send, which also keeps "Loop camera" out of the device list.
