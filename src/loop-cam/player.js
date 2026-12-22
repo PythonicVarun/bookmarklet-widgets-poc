@@ -6,6 +6,7 @@
 // aren't throttled that way, and their messages still arrive on time.
 
 import { buildJumpTable, createSequencer } from "./engine.js";
+import { startWorker } from "./worker.js";
 
 const CROSSFADE_SECONDS = 0.4;
 const MIN_RUN_SECONDS = 1.5;
@@ -14,76 +15,84 @@ const MEAN_SECONDS_BETWEEN_JUMPS = 2.5;
 const END_ZONE_SECONDS = 2;
 const TICKER_SOURCE = "let id = 0; onmessage = ({ data }) => { clearInterval(id); if (data) id = setInterval(() => postMessage(0), data); };";
 
-// Meet enforces Trusted Types, so a worker URL has to come from a policy.
-let tickerPolicy = null;
 const startTicker = (intervalMs, onTick) => {
-    tickerPolicy ??= window.trustedTypes?.createPolicy("loop-cam-ticker", { createScriptURL: (url) => url }) ?? {
-        createScriptURL: (url) => url,
-    };
-    const url = URL.createObjectURL(new Blob([TICKER_SOURCE], { type: "text/javascript" }));
-    const worker = new Worker(tickerPolicy.createScriptURL(url));
-    URL.revokeObjectURL(url);
+    const worker = startWorker(TICKER_SOURCE);
     worker.onmessage = onTick;
     worker.postMessage(intervalMs);
     return () => worker.terminate();
 };
 
+// Ready to play: the jump table, computed once per clip and saved with it (a 60 s clip takes
+// about a second). Thumbnails are only needed to build the table, so they're dropped after.
 export const prepareClip = (clip) => {
+    if (clip.jumps) return clip;
+    const { thumbs, ...rest } = clip;
     const seconds = (value) => Math.round(value * clip.fps);
     const minRun = seconds(MIN_RUN_SECONDS);
+    return { ...rest, minRun, jumps: buildJumpTable(thumbs, { minGap: seconds(MIN_GAP_SECONDS), minRun }) };
+};
+
+// Everything needed to play one clip: where we are in it, and the canvas frames are drawn on.
+const createPlayback = (clip) => {
+    const canvas = new OffscreenCanvas(clip.width, clip.height);
     return {
-        ...clip,
-        minRun,
-        jumps: buildJumpTable(clip.thumbs, { minGap: seconds(MIN_GAP_SECONDS), minRun }),
+        clip,
+        canvas,
+        context: canvas.getContext("2d"),
+        fadeFrames: Math.max(1, Math.round(CROSSFADE_SECONDS * clip.fps)),
+        step: createSequencer({
+            frameCount: clip.frames.length,
+            jumps: clip.jumps,
+            minRun: clip.minRun,
+            jumpChance: 1 / (MEAN_SECONDS_BETWEEN_JUMPS * clip.fps),
+            endZone: Math.round(END_ZONE_SECONDS * clip.fps),
+            start: Math.floor(Math.random() * clip.frames.length),
+        }),
+        shown: 0, // last frame drawn
+        ghost: null, // where the old path would have gone, faded out over a jump
     };
 };
 
-// One running loop shared by every track handed out; it stops when the last one stops.
-export const createPlayer = (clip) => {
-    const { fps, frames, width, height } = clip;
-    const fadeFrames = Math.max(1, Math.round(CROSSFADE_SECONDS * fps));
-    const step = createSequencer({
-        frameCount: frames.length,
-        jumps: clip.jumps,
-        minRun: clip.minRun,
-        jumpChance: 1 / (MEAN_SECONDS_BETWEEN_JUMPS * fps),
-        endZone: Math.round(END_ZONE_SECONDS * fps),
-        start: Math.floor(Math.random() * frames.length),
-    });
-    const canvas = new OffscreenCanvas(width, height);
-    const context = canvas.getContext("2d");
+const drawFrame = async (playback, index) => {
+    const { clip, context, fadeFrames, ghost } = playback;
+    const { frames, width, height } = clip;
+    const current = await createImageBitmap(frames[index]);
+    context.globalAlpha = 1;
+    context.drawImage(current, 0, 0, width, height);
+    current.close();
+    if (!ghost) return;
+    const old = await createImageBitmap(frames[Math.min(ghost.index, frames.length - 1)]);
+    context.globalAlpha = ghost.left / (fadeFrames + 1);
+    context.drawImage(old, 0, 0, width, height);
+    old.close();
+    playback.ghost = ghost.left > 1 ? { index: ghost.index + 1, left: ghost.left - 1 } : null;
+};
+
+/**
+ * One loop shared by every track handed out. setClip() swaps what it plays, live, so tracks
+ * Meet already holds switch clips too. The clock stops when the last track stops.
+ * onUseChange() is called when the page starts or stops using a track.
+ */
+export const createPlayer = ({ onUseChange } = {}) => {
     const generator = new MediaStreamTrackGenerator({ kind: "video" });
     const writer = generator.writable.getWriter();
-
-    let shown = 0; // last frame drawn
-    let ghost = null; // where the old path would have gone, faded out over a jump
+    let playback = null;
     let busy = false;
     let stopTicker = null;
     let users = 0;
     let pageUsers = 0; // tracks the page asked for, not the widget's own preview
 
-    const draw = async (index) => {
-        const current = await createImageBitmap(frames[index]);
-        context.globalAlpha = 1;
-        context.drawImage(current, 0, 0, width, height);
-        current.close();
-        if (!ghost) return;
-        const old = await createImageBitmap(frames[Math.min(ghost.index, frames.length - 1)]);
-        context.globalAlpha = ghost.left / (fadeFrames + 1);
-        context.drawImage(old, 0, 0, width, height);
-        old.close();
-        ghost = ghost.left > 1 ? { index: ghost.index + 1, left: ghost.left - 1 } : null;
-    };
-
     const tick = async () => {
-        if (busy) return; // a slow decode drops a frame instead of queueing them up
+        if (busy || !playback) return; // a slow decode drops a frame instead of queueing them up
         busy = true;
+        const current = playback;
         try {
-            const { index, jumped } = step();
-            if (jumped) ghost = { index: shown + 1, left: fadeFrames };
-            shown = index;
-            await draw(index);
-            await writer.write(new VideoFrame(canvas, { timestamp: Math.round(performance.now() * 1000) }));
+            const { index, jumped } = current.step();
+            if (jumped) current.ghost = { index: current.shown + 1, left: current.fadeFrames };
+            current.shown = index;
+            await drawFrame(current, index);
+            if (current !== playback) return; // the clip changed while this frame decoded
+            await writer.write(new VideoFrame(current.canvas, { timestamp: Math.round(performance.now() * 1000) }));
         } catch (error) {
             console.error("[loop-cam] could not draw a frame", error);
         } finally {
@@ -94,6 +103,17 @@ export const createPlayer = (clip) => {
     const stop = () => {
         stopTicker?.();
         stopTicker = null;
+    };
+
+    const start = () => {
+        stop();
+        if (playback && users > 0) stopTicker = startTicker(1000 / playback.clip.fps, tick);
+    };
+
+    // null stops the loop; tracks already handed out keep their last frame.
+    const setClip = (clip) => {
+        playback = clip ? createPlayback(clip) : null;
+        start();
     };
 
     // A new track for one consumer. Stopping it (Meet does on camera off or switch) releases it.
@@ -109,12 +129,24 @@ export const createPlayer = (clip) => {
             users -= 1;
             pageUsers -= weight;
             if (users === 0) stop();
+            if (weight) onUseChange?.();
         };
         users += 1;
         pageUsers += weight;
-        stopTicker ??= startTicker(1000 / fps, tick);
+        if (!stopTicker) start();
+        if (weight) onUseChange?.();
         return track;
     };
 
-    return { createTrack, stop, inUse: () => pageUsers > 0, settings: { width, height, frameRate: fps } };
+    return {
+        setClip,
+        createTrack,
+        inUse: () => pageUsers > 0,
+        // null while there's no clip, which also keeps "Loop camera" out of the device list.
+        get settings() {
+            if (!playback) return null;
+            const { width, height, fps } = playback.clip;
+            return { width, height, frameRate: fps };
+        },
+    };
 };
