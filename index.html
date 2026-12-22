@@ -398,6 +398,53 @@
                 display: block;
                 color: var(--text-primary);
             }
+            .queries {
+                margin: 20px 0 0;
+                padding: 16px 22px;
+                border-radius: 16px;
+                background: var(--gradient-card), var(--bg-card);
+                border: 1px solid var(--border-subtle);
+            }
+            .queries summary {
+                cursor: pointer;
+                font-weight: 600;
+            }
+            .queries summary:focus-visible {
+                outline: 2px solid var(--accent-primary);
+                outline-offset: 4px;
+            }
+            .queries dl {
+                display: grid;
+                grid-template-columns: minmax(0, 12em) minmax(0, 1fr);
+                gap: 14px 24px;
+                margin: 18px 0 4px;
+            }
+            .queries dt {
+                font-weight: 600;
+            }
+            .queries dd {
+                margin: 0;
+                color: var(--text-secondary);
+            }
+            .queries code {
+                font-family: var(--font-mono);
+                font-size: 0.85em;
+                color: var(--accent-primary);
+                padding: 1px 6px;
+                border-radius: 6px;
+                background: var(--gradient-card);
+                border: 1px solid var(--border-color);
+                white-space: nowrap;
+            }
+            @media (max-width: 600px) {
+                .queries dl {
+                    grid-template-columns: minmax(0, 1fr);
+                    gap: 4px;
+                }
+                .queries dt:not(:first-child) {
+                    margin-top: 12px;
+                }
+            }
             footer {
                 border-top: 1px solid var(--border-subtle);
                 font-size: 14px;
@@ -623,6 +670,37 @@
                     <!-- bookmarklets:start -->
                     <!-- bookmarklets:end -->
                 </ul>
+                <!-- Keep in step with QUERIES and FOLLOW_UP_AFTER_MS in src/gmail.js. -->
+                <details class="queries">
+                    <summary>How the Gmail widget picks threads</summary>
+                    <dl>
+                        <dt>Needs your reply</dt>
+                        <dd>
+                            Searches <code>in:sent newer_than:30d</code> and
+                            keeps threads where the last message isn't yours.
+                            Also adds mail from
+                            <code>in:inbox newer_than:30d</code> that Gmail
+                            itself nudged with "Reply?".
+                        </dd>
+                        <dt>Waiting on them</dt>
+                        <dd>
+                            Same <code>in:sent newer_than:30d</code> search,
+                            keeping threads where you sent the last message more
+                            than 2 days ago, or Gmail nudged with "Follow up?".
+                        </dd>
+                        <dt>Unread</dt>
+                        <dd>
+                            Exactly what
+                            <code>in:inbox is:unread</code> returns.
+                        </dd>
+                        <dt>Order</dt>
+                        <dd>
+                            Gmail's nudges first, then Gmail's importance score,
+                            then newest. ✓ hides a thread until a new message
+                            arrives.
+                        </dd>
+                    </dl>
+                </details>
             </div>
         </section>
 
