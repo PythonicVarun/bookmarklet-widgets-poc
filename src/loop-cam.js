@@ -180,52 +180,47 @@ const loopCam = (window[STATE_KEY] ??= createLoopCam());
 
 const formatSeconds = (seconds) => `${Math.round(seconds)} s`;
 
-const statusLine = (state) => {
-    switch (state.phase) {
-        case "loading":
-            return "Loading your clips…";
-        case "countdown":
-            return `Recording in ${state.countdown}…`;
-        case "recording":
-            return `Recording… ${Math.ceil(state.seconds * (1 - state.progress))} s left`;
-        case "processing":
-            return "Finding the frames that match…";
-        default:
-            return state.clips.length
-                ? "In Meet, open the ⌄ next to the camera button and pick “Loop camera”. Click a clip to switch, even mid-call."
-                : "No clips yet. Record yourself as you'd normally sit in a call: look at the screen, blink, small nods. No talking, no leaving the frame.";
-    }
-};
+const TIPS = "Sit the way you do in a call: eyes on the screen, blink, small nods. No talking.";
+const HOW_TO_USE = "In Meet, open ⌄ next to the camera button and pick “Loop camera”. Click a clip to switch, even mid-call.";
 
-// Small unfilled buttons; the shell only styles filled ones.
-const smallButton = (h, label, props) => {
-    const button = h("button", { class: "bmw-badge", ...props }, label);
-    Object.assign(button.style, { background: "transparent", font: "inherit", fontSize: "11px", cursor: props.disabled ? "default" : "pointer" });
-    return button;
+// What's happening right now: a hint when idle, a badge and progress bar while recording.
+const statusArea = (h, state) => {
+    if (state.phase === "countdown") return h("span", { class: "bmw-badge", "data-tone": "accent" }, `Starting in ${state.countdown}…`);
+    if (state.phase === "processing") return h("span", { class: "bmw-badge", "data-tone": "accent" }, "Matching frames…");
+    if (state.phase === "recording") {
+        const bar = h("span");
+        bar.style.width = `${Math.round(state.progress * 100)}%`;
+        return [
+            h("span", { class: "bmw-badge", "data-tone": "down" }, `● Recording, ${Math.ceil(state.seconds * (1 - state.progress))} s left`),
+            h("div", { class: "bmw-progress", role: "progressbar", "aria-valuenow": Math.round(state.progress * 100) }, bar),
+        ];
+    }
+    if (state.phase === "loading") return h("p", { class: "bmw-hint" }, "Loading your clips…");
+    return h("p", { class: "bmw-hint" }, state.clips.length ? HOW_TO_USE : TIPS);
 };
 
 // Buttons, not a <select>: the body redraws on every change and would close an open list.
 const lengthPicker = (h, state, busy) =>
     h(
         "div",
-        { class: "bmw-form", role: "group", "aria-label": "Clip length" },
+        { class: "bmw-segmented", role: "group", "aria-label": "Clip length" },
         LENGTH_CHOICES.map((seconds) =>
-            smallButton(h, formatSeconds(seconds), {
-                "data-tone": state.seconds === seconds && "accent",
-                "aria-pressed": String(state.seconds === seconds),
-                disabled: busy,
-                onclick: () => loopCam.update({ seconds }),
-            }),
+            h(
+                "button",
+                { "aria-pressed": String(state.seconds === seconds), disabled: busy, onclick: () => loopCam.update({ seconds }) },
+                formatSeconds(seconds),
+            ),
         ),
     );
 
-const recordForm = (h, state, busy) =>
+const recordCard = (h, state, busy) =>
     h(
-        "div",
-        { class: "bmw-form" },
+        "section",
+        { class: "bmw-list" },
+        h("p", { class: "bmw-section-title" }, "New clip"),
         h("input", {
             class: "bmw-input",
-            placeholder: `Clip ${state.clips.length + 1}`,
+            placeholder: `Name (Clip ${state.clips.length + 1})`,
             "aria-label": "Name for the new clip",
             value: state.newName,
             maxlength: 60,
@@ -235,7 +230,15 @@ const recordForm = (h, state, busy) =>
             },
             onkeydown: (event) => event.key === "Enter" && loopCam.record(),
         }),
-        h("button", { class: "bmw-button", disabled: busy, onclick: () => loopCam.record() }, `Record ${formatSeconds(state.seconds)}`),
+        h(
+            "div",
+            { class: "bmw-form" },
+            lengthPicker(h, state, busy),
+            h("span", { class: "bmw-spacer" }),
+            h("button", { class: "bmw-button", disabled: busy, onclick: () => loopCam.record() }, "● Record"),
+        ),
+        statusArea(h, state),
+        state.error && h("p", { class: "bmw-hint bmw-down" }, state.error),
     );
 
 const renameRow = (h, clip, state) => {
@@ -262,74 +265,73 @@ const renameRow = (h, clip, state) => {
         { class: "bmw-form" },
         input,
         h("button", { class: "bmw-button", onclick: () => loopCam.rename(clip.id, state.renaming.draft) }, "Save"),
-        smallButton(h, "Cancel", { onclick: () => loopCam.update({ renaming: null }) }),
+        h("button", { class: "bmw-small", onclick: () => loopCam.update({ renaming: null }) }, "Cancel"),
     );
 };
 
+const clipTag = (clip, state) => {
+    if (clip.id === state.switchingTo) return { text: "loading…", tone: "accent" };
+    if (clip.id !== state.activeId) return null;
+    return loopCam.player.inUse() ? { text: "live in Meet", tone: "up" } : { text: "active", tone: "accent" };
+};
+
 const clipRow = (h, clip, state, busy) => {
-    const active = clip.id === state.activeId;
-    const switching = clip.id === state.switchingTo;
+    const tag = clipTag(clip, state);
     const confirming = clip.id === state.confirmDelete;
-    const tag = switching ? "loading…" : active ? (loopCam.player.inUse() ? "live in Meet" : "active") : null;
     return h(
         "li",
         { class: "bmw-item" },
         h(
             "button",
-            { class: "bmw-row", "aria-pressed": String(active), disabled: busy, onclick: () => loopCam.activate(clip.id) },
+            { class: "bmw-row", "aria-pressed": String(clip.id === state.activeId), disabled: busy, onclick: () => loopCam.activate(clip.id) },
             h(
                 "span",
                 { class: "bmw-row-main" },
                 clip.name,
                 h("span", { class: "bmw-sub" }, `${formatSeconds(clip.seconds)} · ${clip.width}×${clip.height}`),
             ),
-            tag && h("span", { class: "bmw-badge", "data-tone": tag === "live in Meet" ? "up" : "accent" }, tag),
+            tag && h("span", { class: "bmw-badge", "data-tone": tag.tone }, tag.text),
         ),
         h("button", { class: "bmw-icon", title: "Rename", "aria-label": `Rename ${clip.name}`, disabled: busy, onclick: () => loopCam.update({ renaming: { id: clip.id, draft: clip.name } }) }, "✎"),
         confirming
-            ? smallButton(h, "Delete?", { "data-tone": "down", "aria-label": `Confirm deleting ${clip.name}`, onclick: () => loopCam.remove(clip.id) })
+            ? h("button", { class: "bmw-small", "data-tone": "down", "aria-label": `Confirm deleting ${clip.name}`, onclick: () => loopCam.remove(clip.id) }, "Delete?")
             : h("button", { class: "bmw-icon", title: "Delete", "aria-label": `Delete ${clip.name}`, disabled: busy, onclick: () => loopCam.remove(clip.id) }, "✕"),
     );
 };
 
+const clipList = (h, state, busy) =>
+    state.clips.length > 0 &&
+    h(
+        "section",
+        {},
+        h("p", { class: "bmw-section-title" }, `Clips (${state.clips.length})`),
+        h(
+            "ul",
+            { class: "bmw-list" },
+            state.clips.map((clip) => (state.renaming?.id === clip.id ? renameRow(h, clip, state) : clipRow(h, clip, state, busy))),
+        ),
+    );
+
 const render = (state, { h }) => {
     const busy = BUSY_PHASES.includes(state.phase);
-    return [
-        h(
-            "section",
-            {},
-            h("p", { class: "bmw-section-title" }, "New clip"),
-            h("p", { class: "bmw-muted" }, statusLine(state)),
-            state.error && h("p", { class: "bmw-down" }, state.error),
-        ),
-        lengthPicker(h, state, busy),
-        recordForm(h, state, busy),
-        state.clips.length > 0 &&
-            h(
-                "section",
-                {},
-                h("p", { class: "bmw-section-title" }, `Clips (${state.clips.length})`),
-                h(
-                    "ul",
-                    { class: "bmw-list" },
-                    state.clips.map((clip) =>
-                        state.renaming?.id === clip.id ? renameRow(h, clip, state) : clipRow(h, clip, state, busy),
-                    ),
-                ),
-            ),
-    ];
+    return [recordCard(h, state, busy), clipList(h, state, busy)];
 };
 
-// The preview shows the camera while recording and the active clip the rest of the time.
+// The preview shows the camera while recording and the active clip the rest of the time, and
+// stays out of the way while there's nothing to show.
 const createPreview = (h) => {
-    const video = h("video", { autoplay: true, muted: true, playsinline: true });
-    Object.assign(video.style, { width: "100%", borderRadius: "8px", background: "#000", display: "block" });
+    const video = h("video", { autoplay: true, muted: true, playsinline: true, "aria-label": "Preview" });
+    Object.assign(video.style, { display: "block", width: "100%", aspectRatio: "16 / 9", objectFit: "cover", borderRadius: "8px", background: "#000" });
     const loopTrack = loopCam.player.createTrack({ preview: true });
     const loopStream = new MediaStream([loopTrack]);
 
     const sync = () => {
-        const wanted = loopCam.state.camera ?? loopStream;
+        const { camera } = loopCam.state;
+        const wanted = camera ?? loopStream;
         if (video.srcObject !== wanted) video.srcObject = wanted;
+        // Mirrored while recording, like a selfie view; the loop plays as Meet will send it.
+        video.style.transform = camera ? "scaleX(-1)" : "";
+        video.parentElement?.toggleAttribute("hidden", !camera && !loopCam.player.settings);
     };
 
     return { video, sync, stop: () => loopTrack.stop() };
@@ -344,14 +346,16 @@ createWidget({
     intervalMs: 60_000,
     host: /^meet\.google\.com$/,
     homeUrl: "https://meet.google.com",
+    switchable: true,
     fetchState: async () => loopCam.state,
     render,
     footer: ({ h }) => {
         preview = createPreview(h);
-        preview.sync();
         return preview.video;
     },
     subscribe: (onChange) => {
+        // The footer is attached by now, so the first sync can hide it.
+        preview?.sync();
         const stopListening = loopCam.listen(() => {
             preview?.sync();
             onChange();
