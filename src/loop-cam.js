@@ -3,6 +3,7 @@
 import { createWidget } from "./widget-shell.js";
 import { openCameraSource } from "./loop-cam/camera.js";
 import { announceDeviceChange, installLoopDevice } from "./loop-cam/devices.js";
+import { micIsOn, muteMic, watchMic } from "./loop-cam/mic.js";
 import { createCardSource, DEFAULT_CARD, PRESETS, THEMES, TIMER_MINUTES, themeById } from "./loop-cam/card.js";
 import { createClipSource, createPlayer, prepareClip } from "./loop-cam/player.js";
 import { recordClip } from "./loop-cam/recorder.js";
@@ -266,6 +267,8 @@ const createLoopCam = () => {
         });
 
     load();
+    // Redraws when Meet's mic flips, for the warning below. Lives as long as the page, like the rest.
+    watchMic(() => update({}));
     return {
         state,
         player,
@@ -459,6 +462,21 @@ const showingLabel = (state) => {
 
 // Two separate facts: whether Meet is using "Loop camera", and what it shows. Plus the way
 // back to the real camera.
+// People can hear you while a clip or the card says you're away: the easiest way to get caught out.
+const micWarning = (h, state) => {
+    const showingStandIn = state.activeId && state.activeId !== LIVE_ID;
+    if (!showingStandIn || !loopCam.player.inUse() || micIsOn() !== true) return null;
+    const row = h(
+        "div",
+        { class: "bmw-form", role: "alert" },
+        h("span", { class: "bmw-badge", "data-tone": "down" }, "Mic on"),
+        h("p", { class: "bmw-hint bmw-spacer bmw-down" }, "People can still hear you."),
+        h("button", { class: "bmw-small", "data-tone": "down", onclick: () => muteMic() }, "Mute mic"),
+    );
+    row.style.alignItems = "center";
+    return row;
+};
+
 const statusBar = (h, state, busy) => {
     const inMeet = loopCam.player.inUse();
     const opening = state.switchingTo === LIVE_ID;
@@ -473,7 +491,7 @@ const statusBar = (h, state, busy) => {
         useCamera,
     );
     line.style.alignItems = "center";
-    return [line, !inMeet && h("p", { class: "bmw-hint" }, "To send it, pick “Loop camera” from ⌄ next to Meet's camera button."), crossfadeToggle(h, state)];
+    return [line, micWarning(h, state), !inMeet && h("p", { class: "bmw-hint" }, "To send it, pick “Loop camera” from ⌄ next to Meet's camera button."), crossfadeToggle(h, state)];
 };
 
 const tabs = (h, state) =>
