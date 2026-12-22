@@ -250,6 +250,20 @@ const loopCam = (window[STATE_KEY] ??= createLoopCam());
 
 const formatSeconds = (seconds) => `${Math.round(seconds)} s`;
 
+const BYTE_UNITS = ["KB", "MB", "GB"];
+// 834 KB, 4.2 MB, 148 MB: one decimal below 10, whole numbers above.
+const formatBytes = (bytes) => {
+    let value = bytes / 1024;
+    let unit = 0;
+    while (value >= 1024 && unit < BYTE_UNITS.length - 1) {
+        value /= 1024;
+        unit += 1;
+    }
+    return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${BYTE_UNITS[unit]}`;
+};
+
+const totalBytes = (clips) => clips.reduce((total, clip) => total + (clip.bytes ?? 0), 0);
+
 const TIPS = "Sit the way you do in a call: eyes on the screen, blink, small nods. No talking.";
 const MIRROR_NOTE = "Text looks reversed in your own Meet preview because Meet mirrors your self-view. Everyone else sees it the right way round.";
 const HOW_TO_USE = "In Meet, open ⌄ next to the camera button and pick “Loop camera”. Click a clip to switch, even mid-call.";
@@ -359,7 +373,7 @@ const clipRow = (h, clip, state, busy) => {
                 "span",
                 { class: "bmw-row-main" },
                 clip.name,
-                h("span", { class: "bmw-sub" }, `${formatSeconds(clip.seconds)} · ${clip.width}×${clip.height}`),
+                h("span", { class: "bmw-sub" }, [formatSeconds(clip.seconds), `${clip.width}×${clip.height}`, clip.bytes != null && formatBytes(clip.bytes)].filter(Boolean).join(" · ")),
             ),
             tag && h("span", { class: "bmw-badge", "data-tone": tag.tone }, tag.text),
         ),
@@ -375,7 +389,7 @@ const clipList = (h, state, busy) =>
     h(
         "section",
         {},
-        h("p", { class: "bmw-section-title" }, `Clips (${state.clips.length})`),
+        h("p", { class: "bmw-section-title" }, `Clips (${state.clips.length} · ${formatBytes(totalBytes(state.clips))})`),
         h(
             "ul",
             { class: "bmw-list" },
