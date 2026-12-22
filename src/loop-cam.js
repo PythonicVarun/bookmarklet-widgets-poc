@@ -14,6 +14,7 @@ const STATE_KEY = "__loopCam";
 const ACTIVE_KEY = "loop-cam:active";
 const CARD_KEY = "loop-cam:card";
 const SAVED_TEXTS_KEY = "loop-cam:saved-texts";
+const CROSSFADE_KEY = "loop-cam:crossfade";
 const MAX_SAVED_TEXTS = 20;
 // activeId for the text card; clip ids are UUIDs (or "current"), so they never clash.
 const CARD_ID = "card";
@@ -51,6 +52,7 @@ const createLoopCam = () => {
         tab: "clips", // "clips" | "card"
         card: loadCard(), // { title, subtitle, theme, timer }
         savedTexts: loadSavedTexts(), // the user's own card texts, shown after PRESETS
+        crossfade: loadSetting(CROSSFADE_KEY, true) !== false, // dissolve on switches, not cut
         seconds: LENGTH_CHOICES[0],
         countdown: 0,
         progress: 0,
@@ -70,6 +72,7 @@ const createLoopCam = () => {
         listeners.forEach((listener) => listener());
     };
     const player = createPlayer({ onUseChange: () => update({}) });
+    player.setCrossfade(state.crossfade);
     const { getRealCamera, lastRealVideo } = installLoopDevice(() => (player.settings ? player : null));
     // The open real camera while live is showing; closed (light off) whenever something else is.
     let liveSource = null;
@@ -102,6 +105,12 @@ const createLoopCam = () => {
     };
 
     const showCard = () => play(CARD_ID, cardSource);
+
+    const setCrossfade = (on) => {
+        localStorage.setItem(CROSSFADE_KEY, JSON.stringify(on));
+        player.setCrossfade(on);
+        update({ crossfade: on });
+    };
 
     // Switches to the real camera, the one Meet last used. The previous source keeps playing
     // until the camera's first frame is in, so the switch has no blank.
@@ -266,6 +275,7 @@ const createLoopCam = () => {
         activate,
         showCard,
         goLive,
+        setCrossfade,
         editCard,
         setTimer,
         saveText,
@@ -430,7 +440,16 @@ const clipList = (h, state, busy) =>
         ),
     );
 
-// What "Loop camera" is carrying right now, with the way back to the live camera.
+const crossfadeToggle = (h, state) => {
+    const box = h("input", { type: "checkbox", checked: state.crossfade, onchange: (event) => loopCam.setCrossfade(event.target.checked) });
+    box.style.accentColor = "var(--accent)";
+    box.style.margin = "0";
+    const label = h("label", { class: "bmw-hint", title: "Dissolve over half a second when switching between your camera, clips and the card" }, box, "Crossfade when switching");
+    Object.assign(label.style, { display: "flex", alignItems: "center", gap: "6px", cursor: "pointer" });
+    return label;
+};
+
+// What "Loop camera" shows right now, in a few words.
 const showingLabel = (state) => {
     if (state.activeId === LIVE_ID) return "Your real camera";
     if (state.activeId === CARD_ID) return `Card: “${state.card.title.trim() || "(blank)"}”`;
@@ -454,7 +473,7 @@ const statusBar = (h, state, busy) => {
         useCamera,
     );
     line.style.alignItems = "center";
-    return [line, !inMeet && h("p", { class: "bmw-hint" }, "To send it, pick “Loop camera” from ⌄ next to Meet's camera button.")];
+    return [line, !inMeet && h("p", { class: "bmw-hint" }, "To send it, pick “Loop camera” from ⌄ next to Meet's camera button."), crossfadeToggle(h, state)];
 };
 
 const tabs = (h, state) =>
