@@ -32,66 +32,72 @@ export const prepareClip = (clip) => {
     return { ...rest, minRun, jumps: buildJumpTable(thumbs, { minGap: seconds(MIN_GAP_SECONDS), minRun }) };
 };
 
-// Everything needed to play one clip: where we are in it, and the canvas frames are drawn on.
-const createPlayback = (clip) => {
+// A source is anything the player can send: { canvas, width, height, fps, nextFrame() }.
+// nextFrame() draws the next frame onto canvas. This one plays a recorded clip.
+export const createClipSource = (clip) => {
     const canvas = new OffscreenCanvas(clip.width, clip.height);
+    const context = canvas.getContext("2d");
+    const fadeFrames = Math.max(1, Math.round(CROSSFADE_SECONDS * clip.fps));
+    const step = createSequencer({
+        frameCount: clip.frames.length,
+        jumps: clip.jumps,
+        minRun: clip.minRun,
+        jumpChance: 1 / (MEAN_SECONDS_BETWEEN_JUMPS * clip.fps),
+        endZone: Math.round(END_ZONE_SECONDS * clip.fps),
+        start: Math.floor(Math.random() * clip.frames.length),
+    });
+    let shown = 0; // last frame drawn
+    let ghost = null; // where the old path would have gone, faded out over a jump
+
+    const drawFrame = async (index) => {
+        const { frames, width, height } = clip;
+        const current = await createImageBitmap(frames[index]);
+        context.globalAlpha = 1;
+        context.drawImage(current, 0, 0, width, height);
+        current.close();
+        if (!ghost) return;
+        const old = await createImageBitmap(frames[Math.min(ghost.index, frames.length - 1)]);
+        context.globalAlpha = ghost.left / (fadeFrames + 1);
+        context.drawImage(old, 0, 0, width, height);
+        old.close();
+        ghost = ghost.left > 1 ? { index: ghost.index + 1, left: ghost.left - 1 } : null;
+    };
+
     return {
-        clip,
         canvas,
-        context: canvas.getContext("2d"),
-        fadeFrames: Math.max(1, Math.round(CROSSFADE_SECONDS * clip.fps)),
-        step: createSequencer({
-            frameCount: clip.frames.length,
-            jumps: clip.jumps,
-            minRun: clip.minRun,
-            jumpChance: 1 / (MEAN_SECONDS_BETWEEN_JUMPS * clip.fps),
-            endZone: Math.round(END_ZONE_SECONDS * clip.fps),
-            start: Math.floor(Math.random() * clip.frames.length),
-        }),
-        shown: 0, // last frame drawn
-        ghost: null, // where the old path would have gone, faded out over a jump
+        width: clip.width,
+        height: clip.height,
+        fps: clip.fps,
+        nextFrame: async () => {
+            const { index, jumped } = step();
+            if (jumped) ghost = { index: shown + 1, left: fadeFrames };
+            shown = index;
+            await drawFrame(index);
+        },
     };
 };
 
-const drawFrame = async (playback, index) => {
-    const { clip, context, fadeFrames, ghost } = playback;
-    const { frames, width, height } = clip;
-    const current = await createImageBitmap(frames[index]);
-    context.globalAlpha = 1;
-    context.drawImage(current, 0, 0, width, height);
-    current.close();
-    if (!ghost) return;
-    const old = await createImageBitmap(frames[Math.min(ghost.index, frames.length - 1)]);
-    context.globalAlpha = ghost.left / (fadeFrames + 1);
-    context.drawImage(old, 0, 0, width, height);
-    old.close();
-    playback.ghost = ghost.left > 1 ? { index: ghost.index + 1, left: ghost.left - 1 } : null;
-};
-
 /**
- * One loop shared by every track handed out. setClip() swaps what it plays, live, so tracks
- * Meet already holds switch clips too. The clock stops when the last track stops.
+ * One loop shared by every track handed out. setSource() swaps what it plays, live, so tracks
+ * Meet already holds switch too. The clock stops when the last track stops.
  * onUseChange() is called when the page starts or stops using a track.
  */
 export const createPlayer = ({ onUseChange } = {}) => {
     const generator = new MediaStreamTrackGenerator({ kind: "video" });
     const writer = generator.writable.getWriter();
-    let playback = null;
+    let source = null;
     let busy = false;
     let stopTicker = null;
     let users = 0;
     let pageUsers = 0; // tracks the page asked for, not the widget's own preview
 
     const tick = async () => {
-        if (busy || !playback) return; // a slow decode drops a frame instead of queueing them up
+        if (busy || !source) return; // a slow decode drops a frame instead of queueing them up
         busy = true;
-        const current = playback;
+        const current = source;
         try {
-            const { index, jumped } = current.step();
-            if (jumped) current.ghost = { index: current.shown + 1, left: current.fadeFrames };
-            current.shown = index;
-            await drawFrame(current, index);
-            if (current !== playback) return; // the clip changed while this frame decoded
+            await current.nextFrame();
+            if (current !== source) return; // the source changed while this frame was drawn
             await writer.write(new VideoFrame(current.canvas, { timestamp: Math.round(performance.now() * 1000) }));
         } catch (error) {
             console.error("[loop-cam] could not draw a frame", error);
@@ -107,12 +113,12 @@ export const createPlayer = ({ onUseChange } = {}) => {
 
     const start = () => {
         stop();
-        if (playback && users > 0) stopTicker = startTicker(1000 / playback.clip.fps, tick);
+        if (source && users > 0) stopTicker = startTicker(1000 / source.fps, tick);
     };
 
-    // null stops the loop; tracks already handed out keep their last frame.
-    const setClip = (clip) => {
-        playback = clip ? createPlayback(clip) : null;
+    // null stops sending; tracks already handed out keep their last frame.
+    const setSource = (next) => {
+        source = next;
         start();
     };
 
@@ -139,14 +145,13 @@ export const createPlayer = ({ onUseChange } = {}) => {
     };
 
     return {
-        setClip,
+        setSource,
         createTrack,
         inUse: () => pageUsers > 0,
-        // null while there's no clip, which also keeps "Loop camera" out of the device list.
+        // null while there's nothing to send, which also keeps "Loop camera" out of the device list.
         get settings() {
-            if (!playback) return null;
-            const { width, height, fps } = playback.clip;
-            return { width, height, frameRate: fps };
+            if (!source) return null;
+            return { width: source.width, height: source.height, frameRate: source.fps };
         },
     };
 };
