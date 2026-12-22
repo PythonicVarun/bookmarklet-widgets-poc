@@ -25,6 +25,8 @@ html, body { height: 100%; margin: 0; }
     }
 }
 .bmw *, .bmw *::before, .bmw *::after { box-sizing: inherit; }
+/* Thin themed scrollbars instead of the browser's default grey bar. */
+.bmw, .bmw * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent; }
 .bmw-header {
     display: flex; align-items: center; gap: 8px; padding: 8px 10px;
     background: var(--surface); border-bottom: 1px solid var(--border);
