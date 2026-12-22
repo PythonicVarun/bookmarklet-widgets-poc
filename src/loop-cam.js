@@ -648,7 +648,13 @@ const createPreview = (h) => {
         video.style.transform = camera || loopCam.state.activeId === LIVE_ID ? "scaleX(-1)" : "";
         // The card tab has its own preview, so this one steps aside there.
         const nothingToShow = !loopCam.player.settings || loopCam.state.tab === "card";
-        video.parentElement?.toggleAttribute("hidden", !camera && nothingToShow);
+        const hidden = !camera && nothingToShow;
+        video.parentElement?.toggleAttribute("hidden", hidden);
+        // Autoplay doesn't start while hidden (the widget can open on the card tab), so start
+        // it once there's something to see.
+        if (!hidden && video.paused) {
+            video.play().catch((error) => console.warn("[loop-cam] the preview would not play", error));
+        }
     };
 
     return { video, sync, stop: () => loopTrack.stop() };
