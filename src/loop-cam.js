@@ -217,6 +217,7 @@ const loopCam = (window[STATE_KEY] ??= createLoopCam());
 const formatSeconds = (seconds) => `${Math.round(seconds)} s`;
 
 const TIPS = "Sit the way you do in a call: eyes on the screen, blink, small nods. No talking.";
+const MIRROR_NOTE = "Text looks reversed in your own Meet preview because Meet mirrors your self-view. Everyone else sees it the right way round.";
 const HOW_TO_USE = "In Meet, open ⌄ next to the camera button and pick “Loop camera”. Click a clip to switch, even mid-call.";
 
 // What's happening right now: a hint when idle, a badge and progress bar while recording.
@@ -427,7 +428,7 @@ const cardPanel = (h, state, busy) => {
     Object.assign(cardThumb.style, { display: "block", width: "100%", aspectRatio: "16 / 9", borderRadius: "8px" });
     drawCardThumb();
     return [
-        h("section", { class: "bmw-list" }, cardThumb, cardStatus(h, state, busy)),
+        h("section", { class: "bmw-list" }, cardThumb, cardStatus(h, state, busy), h("p", { class: "bmw-hint" }, MIRROR_NOTE)),
         h(
             "section",
             { class: "bmw-list" },
