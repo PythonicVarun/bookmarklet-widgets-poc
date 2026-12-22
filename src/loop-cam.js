@@ -9,14 +9,16 @@ import { deleteClip, loadClip, saveClip } from "./loop-cam/store.js";
 // The camera patch and the clip live on window, so closing the widget (or clicking the
 // bookmarklet again) doesn't pull the loop out from under a call that's using it.
 const STATE_KEY = "__loopCam";
-const RECORD_SECONDS = 15;
+// Longer takes give the sequencer more matching frames to jump between, so repeats are rarer.
+// 60 s at 720p is about 1,800 frames, 150-200 MB in IndexedDB.
+const LENGTH_CHOICES = [15, 30, 60];
 const COUNTDOWN_SECONDS = 3;
 const RECORD_CONSTRAINTS = { video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const createLoopCam = () => {
-    const state = { phase: "loading", countdown: 0, progress: 0, clip: null, player: null, camera: null, error: null };
+    const state = { phase: "loading", seconds: LENGTH_CHOICES[0], countdown: 0, progress: 0, clip: null, player: null, camera: null, error: null };
     const listeners = new Set();
     const getRealCamera = installLoopDevice(() => state.player);
 
@@ -41,6 +43,7 @@ const createLoopCam = () => {
     const record = async () => {
         if (state.phase === "countdown" || state.phase === "recording") return;
         const previousPhase = state.phase;
+        const { seconds } = state;
         let camera = null;
         try {
             camera = await getRealCamera(RECORD_CONSTRAINTS);
@@ -48,10 +51,10 @@ const createLoopCam = () => {
             await countdown();
             update({ phase: "recording", progress: 0 });
             const raw = await recordClip(camera.getVideoTracks()[0], {
-                durationMs: RECORD_SECONDS * 1000,
+                durationMs: seconds * 1000,
                 // Per second, not per frame, or the widget redraws 30 times a second.
                 onProgress: (progress) => {
-                    if (Math.floor(progress * RECORD_SECONDS) !== Math.floor(state.progress * RECORD_SECONDS)) update({ progress });
+                    if (Math.floor(progress * seconds) !== Math.floor(state.progress * seconds)) update({ progress });
                 },
             });
             update({ phase: "processing" });
@@ -88,6 +91,7 @@ const createLoopCam = () => {
         state,
         record,
         remove,
+        setLength: (seconds) => update({ seconds }),
         listen: (listener) => {
             listeners.add(listener);
             return () => listeners.delete(listener);
@@ -106,13 +110,13 @@ const statusLines = (state) => {
             return ["Loading the saved clip…"];
         case "empty":
             return [
-                `No clip yet. Record ${RECORD_SECONDS} s of yourself as you'd normally sit in a call:`,
+                `No clip yet. Record ${state.seconds} s of yourself as you'd normally sit in a call:`,
                 "look at the screen, blink, small nods. No talking, no leaving the frame.",
             ];
         case "countdown":
             return [`Recording in ${state.countdown}…`];
         case "recording":
-            return [`Recording… ${Math.ceil(RECORD_SECONDS * (1 - state.progress))} s left`];
+            return [`Recording… ${Math.ceil(state.seconds * (1 - state.progress))} s left`];
         case "processing":
             return ["Finding the frames that match…"];
         default:
@@ -121,6 +125,18 @@ const statusLines = (state) => {
                 "In Meet, open the ⌄ next to the camera button and pick “Loop camera”. Pick your real camera to switch back.",
             ];
     }
+};
+
+// Buttons, not a <select>: the body redraws every couple of seconds and would close an open list.
+const lengthButton = (h, seconds, state, busy) => {
+    const selected = state.seconds === seconds;
+    const button = h(
+        "button",
+        { class: "bmw-badge", "data-tone": selected && "accent", "aria-pressed": String(selected), disabled: busy, onclick: () => loopCam.setLength(seconds) },
+        `${seconds} s`,
+    );
+    Object.assign(button.style, { background: "transparent", font: "inherit", fontSize: "11px", cursor: busy ? "default" : "pointer" });
+    return button;
 };
 
 const render = (state, { h }) => {
@@ -137,11 +153,16 @@ const render = (state, { h }) => {
         ),
         h(
             "div",
+            { class: "bmw-form", role: "group", "aria-label": "Clip length" },
+            LENGTH_CHOICES.map((seconds) => lengthButton(h, seconds, state, busy)),
+        ),
+        h(
+            "div",
             { class: "bmw-form" },
             h(
                 "button",
                 { class: "bmw-button", disabled: busy, onclick: () => loopCam.record() },
-                state.clip ? "Re-record" : `Record ${RECORD_SECONDS} s`,
+                `${state.clip ? "Re-record" : "Record"} ${state.seconds} s`,
             ),
             state.clip &&
                 h(
