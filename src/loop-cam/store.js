@@ -10,6 +10,9 @@ const META = "meta";
 const LEGACY_ID = "current";
 const LEGACY_NAME = "My clip";
 
+// What a clip takes on disk: its JPEG frames. The jump table and the rest are tiny next to them.
+const clipBytes = (clip) => clip.frames.reduce((total, frame) => total + frame.size, 0);
+
 export const describeMeta = (id, name, clip, createdAt) => ({
     id,
     name,
@@ -17,6 +20,7 @@ export const describeMeta = (id, name, clip, createdAt) => ({
     seconds: clip.frames.length / clip.fps,
     width: clip.width,
     height: clip.height,
+    bytes: clipBytes(clip),
 });
 
 const request = (req) =>
@@ -62,8 +66,25 @@ const run = async (mode, action) => {
     }
 };
 
+// Lists the clips. Entries saved before sizes were tracked get theirs worked out and stored here,
+// once.
 export const listClips = async () => {
-    const entries = await run("readonly", (_, meta) => meta.getAll());
+    const entries = [];
+    await run("readwrite", (clips, meta) => {
+        const all = meta.getAll();
+        all.onsuccess = () => {
+            for (const entry of all.result) {
+                entries.push(entry);
+                if (entry.bytes != null) continue;
+                const stored = clips.get(entry.id);
+                stored.onsuccess = () => {
+                    if (!stored.result) return;
+                    entry.bytes = clipBytes(stored.result);
+                    meta.put(entry);
+                };
+            }
+        };
+    });
     return entries.sort((a, b) => a.createdAt - b.createdAt);
 };
 
