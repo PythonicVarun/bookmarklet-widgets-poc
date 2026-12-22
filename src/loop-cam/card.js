@@ -1,6 +1,6 @@
-// A text card to send instead of the camera: a title, an optional subtitle, on a themed
-// background with soft gradient lighting. Drawn once per change at 1280x720; the player keeps
-// resending the same frame, which is all a still image needs.
+// A text card to send instead of the camera: a title, an optional countdown and subtitle, on a
+// themed background with soft gradient lighting. Drawn at 1280x720 when the card changes, and
+// once a second while a countdown runs; the player resends the same frame in between.
 
 const WIDTH = 1280;
 const HEIGHT = 720;
@@ -93,7 +93,23 @@ export const THEMES = [
     },
 ];
 
-export const DEFAULT_CARD = { title: PRESETS[0], subtitle: "", theme: THEMES[0].id };
+export const TIMER_MINUTES = [5, 10, 15, 30];
+
+// timer: null, or { minutes, until } with until in epoch ms.
+export const DEFAULT_CARD = { title: PRESETS[0], subtitle: "", theme: THEMES[0].id, timer: null };
+
+const pad = (value) => String(value).padStart(2, "0");
+
+/** "Back in 4:32", "Back any moment" once it runs out, or "" with no timer. */
+export const countdownLabel = (timer, now = Date.now()) => {
+    if (!timer) return "";
+    const left = Math.ceil((timer.until - now) / 1000);
+    if (left <= 0) return "Back any moment";
+    const hours = Math.floor(left / 3600);
+    const minutes = Math.floor((left % 3600) / 60);
+    const clock = hours ? `${hours}:${pad(minutes)}:${pad(left % 60)}` : `${minutes}:${pad(left % 60)}`;
+    return `Back in ${clock}`;
+};
 
 export const themeById = (id) => THEMES.find((theme) => theme.id === id) ?? THEMES[0];
 
@@ -142,14 +158,16 @@ const fitTitle = (context, text, maxWidth) => {
     }
 };
 
-const paintText = (context, card, theme) => {
+const paintText = (context, card, theme, countdown) => {
     const maxWidth = WIDTH * TEXT_WIDTH;
     const title = fitTitle(context, card.title.trim() || " ", maxWidth);
     const titleLineHeight = title.size * 1.15;
+    const countdownSize = Math.round(HEIGHT * 0.06);
     const subtitleSize = Math.round(HEIGHT * 0.042);
     const subtitle = card.subtitle.trim();
     const accentGap = title.size * 0.55;
-    const blockHeight = accentGap + title.lines.length * titleLineHeight + (subtitle ? subtitleSize * 2 : 0);
+    const blockHeight =
+        accentGap + title.lines.length * titleLineHeight + (countdown ? countdownSize * 1.6 : 0) + (subtitle ? subtitleSize * 2 : 0);
     let y = (HEIGHT - blockHeight) / 2;
 
     context.fillStyle = theme.accent;
@@ -166,21 +184,40 @@ const paintText = (context, card, theme) => {
         context.fillText(line, WIDTH / 2, y, maxWidth);
         y += titleLineHeight;
     }
+    if (countdown) {
+        context.fillStyle = theme.accent;
+        context.font = `500 ${countdownSize}px ${FONT_FAMILY}`;
+        context.fillText(countdown, WIDTH / 2, y + countdownSize * 0.35, maxWidth);
+        y += countdownSize * 1.6;
+    }
     if (!subtitle) return;
     context.fillStyle = theme.subtext;
     context.font = `400 ${subtitleSize}px ${FONT_FAMILY}`;
     context.fillText(subtitle, WIDTH / 2, y + subtitleSize * 0.6, maxWidth);
 };
 
-/** A player source showing a card. update(card) redraws it, live. */
-export const createCardSource = (card) => {
+/**
+ * A player source showing a card. update(card) redraws it, live. onTick runs after each
+ * countdown redraw, so a preview drawn from the canvas can follow along.
+ */
+export const createCardSource = (card, { onTick } = {}) => {
     const canvas = new OffscreenCanvas(WIDTH, HEIGHT);
     const context = canvas.getContext("2d");
+    let current = card;
+    let shownCountdown = "";
     const update = (next) => {
+        current = next;
+        shownCountdown = countdownLabel(next.timer);
         const theme = themeById(next.theme);
         paintBackground(context, theme);
-        paintText(context, next, theme);
+        paintText(context, next, theme, shownCountdown);
+    };
+    // Called every frame; only repaints when the countdown text has moved on.
+    const nextFrame = async () => {
+        if (countdownLabel(current.timer) === shownCountdown) return;
+        update(current);
+        onTick?.();
     };
     update(card);
-    return { canvas, width: WIDTH, height: HEIGHT, fps: FPS, nextFrame: async () => {}, update };
+    return { canvas, width: WIDTH, height: HEIGHT, fps: FPS, nextFrame, update };
 };
