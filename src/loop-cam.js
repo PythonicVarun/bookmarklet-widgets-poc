@@ -1,8 +1,9 @@
 // bookmarklet: 🎥 Loop camera
-// about: On meet.google.com. Record short named clips of yourself, then pick "Loop camera" in Meet's camera menu to send one on a natural-looking loop instead of the live camera.
+// about: On meet.google.com. Record short named clips of yourself, or make a text card like "Be right back", then pick "Loop camera" in Meet's camera menu to send it instead of the live camera.
 import { createWidget } from "./widget-shell.js";
 import { announceDeviceChange, installLoopDevice } from "./loop-cam/devices.js";
-import { createPlayer, prepareClip } from "./loop-cam/player.js";
+import { createCardSource, DEFAULT_CARD, PRESETS, THEMES, themeById } from "./loop-cam/card.js";
+import { createClipSource, createPlayer, prepareClip } from "./loop-cam/player.js";
 import { recordClip } from "./loop-cam/recorder.js";
 import { deleteClip, listClips, loadClip, renameClip, saveClip } from "./loop-cam/store.js";
 
@@ -10,6 +11,9 @@ import { deleteClip, listClips, loadClip, renameClip, saveClip } from "./loop-ca
 // bookmarklet again) doesn't pull the loop out from under a call that's using it.
 const STATE_KEY = "__loopCam";
 const ACTIVE_KEY = "loop-cam:active";
+const CARD_KEY = "loop-cam:card";
+// activeId for the text card; clip ids are UUIDs (or "current"), so they never clash.
+const CARD_ID = "card";
 // Longer takes give the sequencer more matching frames to jump between, so repeats are rarer.
 // 60 s at 720p is about 1,800 frames, 150-200 MB in IndexedDB.
 const LENGTH_CHOICES = [15, 30, 60];
@@ -20,9 +24,20 @@ const BUSY_PHASES = ["loading", "countdown", "recording", "processing"];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+const loadCard = () => {
+    try {
+        return { ...DEFAULT_CARD, ...JSON.parse(localStorage.getItem(CARD_KEY) ?? "{}") };
+    } catch (error) {
+        console.warn("[loop-cam] saved card settings are unreadable, using the defaults", error);
+        return { ...DEFAULT_CARD };
+    }
+};
+
 const createLoopCam = () => {
     const state = {
         phase: "loading",
+        tab: "clips", // "clips" | "card"
+        card: loadCard(), // { title, subtitle, theme }
         seconds: LENGTH_CHOICES[0],
         countdown: 0,
         progress: 0,
@@ -42,6 +57,7 @@ const createLoopCam = () => {
     };
     const player = createPlayer({ onUseChange: () => update({}) });
     const getRealCamera = installLoopDevice(() => (player.settings ? player : null));
+    const cardSource = createCardSource(state.card);
 
     // Runs an action and shows its error in the widget instead of losing it.
     const guard = async (label, action) => {
@@ -53,14 +69,26 @@ const createLoopCam = () => {
         }
     };
 
-    // Plays a clip and makes "Loop camera" appear in Meet's menu if it wasn't there yet.
-    const play = (id, clip) => {
+    // Sends a source (a clip or the card) and makes "Loop camera" appear in Meet's menu if it
+    // wasn't there yet.
+    const play = (id, source) => {
         const wasListed = Boolean(player.settings);
-        player.setClip(clip);
+        player.setSource(source);
         if (id) localStorage.setItem(ACTIVE_KEY, id);
         else localStorage.removeItem(ACTIVE_KEY);
         update({ activeId: id, switchingTo: null });
-        if (wasListed !== Boolean(clip)) announceDeviceChange();
+        if (wasListed !== Boolean(source)) announceDeviceChange();
+    };
+
+    const showCard = () => play(CARD_ID, cardSource);
+
+    // Changes the card, live. redraw: false for typing, so the input being typed in isn't
+    // rebuilt under the cursor; the card itself still updates on every key.
+    const editCard = (changes, { redraw = true } = {}) => {
+        Object.assign(state.card, changes);
+        localStorage.setItem(CARD_KEY, JSON.stringify(state.card));
+        cardSource.update(state.card);
+        if (redraw) update({});
     };
 
     const activate = (id) =>
@@ -70,7 +98,7 @@ const createLoopCam = () => {
             try {
                 const stored = await loadClip(id);
                 if (!stored) throw new Error("it's missing from storage");
-                play(id, prepareClip(stored));
+                play(id, createClipSource(prepareClip(stored)));
             } finally {
                 update({ switchingTo: null });
             }
@@ -112,7 +140,7 @@ const createLoopCam = () => {
                 const clip = prepareClip(raw);
                 const entry = await saveClip(name, clip);
                 update({ clips: [...state.clips, entry], newName: "" });
-                play(entry.id, clip);
+                play(entry.id, createClipSource(clip));
             } finally {
                 update({ phase: "idle" });
             }
@@ -153,6 +181,11 @@ const createLoopCam = () => {
                 const clips = await listClips();
                 update({ clips });
                 const saved = localStorage.getItem(ACTIVE_KEY);
+                if (saved === CARD_ID) {
+                    showCard();
+                    update({ tab: "card" });
+                    return;
+                }
                 const start = clips.find((clip) => clip.id === saved) ?? clips[clips.length - 1];
                 if (start) await activate(start.id);
             } finally {
@@ -165,8 +198,11 @@ const createLoopCam = () => {
         state,
         player,
         update,
+        cardSource,
         record,
         activate,
+        showCard,
+        editCard,
         rename,
         remove,
         listen: (listener) => {
@@ -312,9 +348,108 @@ const clipList = (h, state, busy) =>
         ),
     );
 
+const tabs = (h, state) =>
+    h(
+        "div",
+        { class: "bmw-segmented", role: "tablist", "aria-label": "What to send" },
+        [
+            ["clips", "Clips"],
+            ["card", "Text card"],
+        ].map(([id, label]) =>
+            h("button", { role: "tab", "aria-selected": String(state.tab === id), "aria-pressed": String(state.tab === id), onclick: () => loopCam.update({ tab: id }) }, label),
+        ),
+    );
+
+// The card as Meet will see it, drawn from the card's own canvas so typing updates it at once.
+let cardThumb = null;
+const drawCardThumb = () => {
+    if (!cardThumb) return;
+    cardThumb.getContext("2d").drawImage(loopCam.cardSource.canvas, 0, 0, cardThumb.width, cardThumb.height);
+};
+
+const cardStatus = (h, state, busy) => {
+    if (state.activeId !== CARD_ID) {
+        return h(
+            "div",
+            { class: "bmw-form" },
+            h("p", { class: "bmw-hint bmw-spacer" }, "Not showing yet."),
+            h("button", { class: "bmw-button", disabled: busy, onclick: () => loopCam.showCard() }, "Show this card"),
+        );
+    }
+    const live = loopCam.player.inUse();
+    return h(
+        "div",
+        { class: "bmw-form" },
+        h("span", { class: "bmw-badge", "data-tone": live ? "up" : "accent" }, live ? "live in Meet" : "active"),
+        h("p", { class: "bmw-hint bmw-spacer" }, live ? "Edits show up straight away." : "Pick “Loop camera” in Meet to send it."),
+    );
+};
+
+const presetChips = (h, state) => {
+    const row = h(
+        "div",
+        { class: "bmw-form", role: "group", "aria-label": "Default texts" },
+        PRESETS.map((preset) =>
+            h("button", { class: "bmw-small", "data-tone": state.card.title === preset && "accent", "aria-pressed": String(state.card.title === preset), onclick: () => loopCam.editCard({ title: preset }) }, preset),
+        ),
+    );
+    row.style.flexWrap = "wrap";
+    return row;
+};
+
+const textInput = (h, field, label, placeholder, value) =>
+    h("input", {
+        class: "bmw-input",
+        "aria-label": label,
+        placeholder,
+        value,
+        maxlength: field === "title" ? 80 : 60,
+        oninput: (event) => {
+            loopCam.editCard({ [field]: event.target.value }, { redraw: false });
+            drawCardThumb();
+        },
+    });
+
+const themeSwatch = (h, theme, selected) => {
+    const swatch = h("button", { class: "bmw-icon", title: theme.name, "aria-label": `${theme.name} theme`, "aria-pressed": String(selected), onclick: () => loopCam.editCard({ theme: theme.id }) });
+    Object.assign(swatch.style, {
+        width: "28px",
+        height: "28px",
+        borderRadius: "50%",
+        background: `linear-gradient(135deg, ${theme.background[0]}, ${theme.background[1]} 60%, ${theme.accent})`,
+        boxShadow: selected ? `0 0 0 2px var(--surface), 0 0 0 4px ${theme.accent}` : "inset 0 0 0 1px rgba(127, 127, 127, 0.35)",
+    });
+    return swatch;
+};
+
+const cardPanel = (h, state, busy) => {
+    cardThumb = h("canvas", { width: 320, height: 180, "aria-label": "Card preview" });
+    Object.assign(cardThumb.style, { display: "block", width: "100%", aspectRatio: "16 / 9", borderRadius: "8px" });
+    drawCardThumb();
+    return [
+        h("section", { class: "bmw-list" }, cardThumb, cardStatus(h, state, busy)),
+        h(
+            "section",
+            { class: "bmw-list" },
+            h("p", { class: "bmw-section-title" }, "Text"),
+            presetChips(h, state),
+            textInput(h, "title", "Card text", "Or type your own", state.card.title),
+            textInput(h, "subtitle", "Subtitle", "Subtitle (optional), e.g. your name or “Back at 4:30”", state.card.subtitle),
+        ),
+        h(
+            "section",
+            { class: "bmw-list" },
+            h("p", { class: "bmw-section-title" }, `Theme · ${themeById(state.card.theme).name}`),
+            h("div", { class: "bmw-form", role: "group", "aria-label": "Theme" }, THEMES.map((theme) => themeSwatch(h, theme, theme.id === state.card.theme))),
+        ),
+    ];
+};
+
 const render = (state, { h }) => {
     const busy = BUSY_PHASES.includes(state.phase);
-    return [recordCard(h, state, busy), clipList(h, state, busy)];
+    const content = state.tab === "card" ? cardPanel(h, state, busy) : [recordCard(h, state, busy), clipList(h, state, busy)];
+    if (state.tab !== "card") cardThumb = null;
+    return [tabs(h, state), ...content];
 };
 
 // The preview shows the camera while recording and the active clip the rest of the time, and
@@ -331,7 +466,9 @@ const createPreview = (h) => {
         if (video.srcObject !== wanted) video.srcObject = wanted;
         // Mirrored while recording, like a selfie view; the loop plays as Meet will send it.
         video.style.transform = camera ? "scaleX(-1)" : "";
-        video.parentElement?.toggleAttribute("hidden", !camera && !loopCam.player.settings);
+        // The card tab has its own preview, so this one steps aside there.
+        const nothingToShow = !loopCam.player.settings || loopCam.state.tab === "card";
+        video.parentElement?.toggleAttribute("hidden", !camera && nothingToShow);
     };
 
     return { video, sync, stop: () => loopTrack.stop() };
