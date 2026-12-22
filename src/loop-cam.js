@@ -12,6 +12,8 @@ import { deleteClip, listClips, loadClip, renameClip, saveClip } from "./loop-ca
 const STATE_KEY = "__loopCam";
 const ACTIVE_KEY = "loop-cam:active";
 const CARD_KEY = "loop-cam:card";
+const SAVED_TEXTS_KEY = "loop-cam:saved-texts";
+const MAX_SAVED_TEXTS = 20;
 // activeId for the text card; clip ids are UUIDs (or "current"), so they never clash.
 const CARD_ID = "card";
 // Longer takes give the sequencer more matching frames to jump between, so repeats are rarer.
@@ -24,13 +26,21 @@ const BUSY_PHASES = ["loading", "countdown", "recording", "processing"];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const loadCard = () => {
+// A JSON value from localStorage, or the fallback when it's missing or unreadable.
+const loadSetting = (key, fallback) => {
     try {
-        return { ...DEFAULT_CARD, ...JSON.parse(localStorage.getItem(CARD_KEY) ?? "{}") };
+        return JSON.parse(localStorage.getItem(key)) ?? fallback;
     } catch (error) {
-        console.warn("[loop-cam] saved card settings are unreadable, using the defaults", error);
-        return { ...DEFAULT_CARD };
+        console.warn(`[loop-cam] ${key} is unreadable, using the default`, error);
+        return fallback;
     }
+};
+
+const loadCard = () => ({ ...DEFAULT_CARD, ...loadSetting(CARD_KEY, {}) });
+
+const loadSavedTexts = () => {
+    const saved = loadSetting(SAVED_TEXTS_KEY, []);
+    return Array.isArray(saved) ? saved.filter((entry) => typeof entry === "string") : [];
 };
 
 const createLoopCam = () => {
@@ -38,6 +48,7 @@ const createLoopCam = () => {
         phase: "loading",
         tab: "clips", // "clips" | "card"
         card: loadCard(), // { title, subtitle, theme, timer }
+        savedTexts: loadSavedTexts(), // the user's own card texts, shown after PRESETS
         seconds: LENGTH_CHOICES[0],
         countdown: 0,
         progress: 0,
@@ -92,6 +103,20 @@ const createLoopCam = () => {
         cardSource.update(state.card);
         if (redraw) update({});
     };
+
+    const storeSavedTexts = (savedTexts) => {
+        localStorage.setItem(SAVED_TEXTS_KEY, JSON.stringify(savedTexts));
+        update({ savedTexts });
+    };
+
+    // Keeps the card's current text as a chip. Blank text and repeats are ignored.
+    const saveText = () => {
+        const title = state.card.title.trim();
+        if (!title || PRESETS.includes(title) || state.savedTexts.includes(title)) return;
+        storeSavedTexts([...state.savedTexts, title].slice(-MAX_SAVED_TEXTS));
+    };
+
+    const forgetText = (title) => storeSavedTexts(state.savedTexts.filter((entry) => entry !== title));
 
     // Starts (or restarts) the card's countdown, or clears it with 0.
     const setTimer = (minutes) =>
@@ -210,6 +235,8 @@ const createLoopCam = () => {
         showCard,
         editCard,
         setTimer,
+        saveText,
+        forgetText,
         rename,
         remove,
         listen: (listener) => {
@@ -393,16 +420,32 @@ const cardStatus = (h, state, busy) => {
     );
 };
 
+const textChip = (h, state, title) =>
+    h("button", { class: "bmw-small", "data-tone": state.card.title === title && "accent", "aria-pressed": String(state.card.title === title), onclick: () => loopCam.editCard({ title }) }, title);
+
+// A saved text: the chip plus a ✕ that forgets it.
+const savedChip = (h, state, title) => {
+    const forget = h("button", { class: "bmw-small", title: "Remove from saved texts", "aria-label": `Remove “${title}” from saved texts`, onclick: () => loopCam.forgetText(title) }, "✕");
+    const pair = h("span", { class: "bmw-item" }, textChip(h, state, title), forget);
+    pair.style.gap = "2px";
+    return pair;
+};
+
 const presetChips = (h, state) => {
     const row = h(
         "div",
-        { class: "bmw-form", role: "group", "aria-label": "Default texts" },
-        PRESETS.map((preset) =>
-            h("button", { class: "bmw-small", "data-tone": state.card.title === preset && "accent", "aria-pressed": String(state.card.title === preset), onclick: () => loopCam.editCard({ title: preset }) }, preset),
-        ),
+        { class: "bmw-form", role: "group", "aria-label": "Default and saved texts" },
+        PRESETS.map((preset) => textChip(h, state, preset)),
+        state.savedTexts.map((title) => savedChip(h, state, title)),
     );
     row.style.flexWrap = "wrap";
     return row;
+};
+
+const titleRow = (h, state) => {
+    const input = textInput(h, "title", "Card text", "Or type your own", state.card.title);
+    const save = h("button", { class: "bmw-small", title: "Keep this text as a chip above", onclick: () => loopCam.saveText() }, "☆ Save");
+    return h("div", { class: "bmw-form" }, input, save);
 };
 
 const textInput = (h, field, label, placeholder, value) =>
@@ -489,7 +532,7 @@ const cardPanel = (h, state, busy) => {
             { class: "bmw-list" },
             h("p", { class: "bmw-section-title" }, "Text"),
             presetChips(h, state),
-            textInput(h, "title", "Card text", "Or type your own", state.card.title),
+            titleRow(h, state),
             textInput(h, "subtitle", "Subtitle", "Subtitle (optional), e.g. your name or “Back at 4:30”", state.card.subtitle),
         ),
         h(
