@@ -390,7 +390,7 @@ const renameRow = (h, clip, state) => {
 const clipTag = (clip, state) => {
     if (clip.id === state.switchingTo) return { text: "loading…", tone: "accent" };
     if (clip.id !== state.activeId) return null;
-    return loopCam.player.inUse() ? { text: "in Meet", tone: "up" } : { text: "active", tone: "accent" };
+    return { text: "showing", tone: "accent" };
 };
 
 const clipRow = (h, clip, state, busy) => {
@@ -431,25 +431,30 @@ const clipList = (h, state, busy) =>
     );
 
 // What "Loop camera" is carrying right now, with the way back to the live camera.
-const sendingLabel = (state) => {
-    if (state.activeId === LIVE_ID) return "your live camera";
-    if (state.activeId === CARD_ID) return `the card “${state.card.title.trim() || "(blank)"}”`;
-    return state.clips.find((clip) => clip.id === state.activeId)?.name ?? "nothing yet";
+const showingLabel = (state) => {
+    if (state.activeId === LIVE_ID) return "Your real camera";
+    if (state.activeId === CARD_ID) return `Card: “${state.card.title.trim() || "(blank)"}”`;
+    const clip = state.clips.find((entry) => entry.id === state.activeId);
+    return clip ? `Clip: ${clip.name}` : "Nothing yet";
 };
 
-const sendingBar = (h, state, busy) => {
+// Two separate facts: whether Meet is using "Loop camera", and what it shows. Plus the way
+// back to the real camera.
+const statusBar = (h, state, busy) => {
     const inMeet = loopCam.player.inUse();
-    const live = state.activeId === LIVE_ID;
     const opening = state.switchingTo === LIVE_ID;
-    const control = live
-        ? h("span", { class: "bmw-badge", "data-tone": "up" }, "● Live")
-        : h("button", { class: "bmw-small", "data-tone": "accent", disabled: busy || Boolean(state.switchingTo), onclick: () => loopCam.goLive() }, opening ? "Opening camera…" : "● Go live");
-    return h(
+    const useCamera =
+        state.activeId !== LIVE_ID &&
+        h("button", { class: "bmw-small", "data-tone": "accent", title: "Show your real camera through Loop camera", disabled: busy || Boolean(state.switchingTo), onclick: () => loopCam.goLive() }, opening ? "Opening camera…" : "Use real camera");
+    const line = h(
         "div",
         { class: "bmw-form" },
-        h("p", { class: "bmw-hint bmw-spacer" }, `${inMeet ? "Meet is getting" : "Ready to send"}: ${sendingLabel(state)}`),
-        control,
+        h("span", { class: "bmw-badge", "data-tone": inMeet ? "up" : null }, inMeet ? "In Meet" : "Not in Meet"),
+        h("p", { class: "bmw-hint bmw-spacer" }, showingLabel(state)),
+        useCamera,
     );
+    line.style.alignItems = "center";
+    return [line, !inMeet && h("p", { class: "bmw-hint" }, "To send it, pick “Loop camera” from ⌄ next to Meet's camera button.")];
 };
 
 const tabs = (h, state) =>
@@ -480,12 +485,11 @@ const cardStatus = (h, state, busy) => {
             h("button", { class: "bmw-button", disabled: busy, onclick: () => loopCam.showCard() }, "Show this card"),
         );
     }
-    const live = loopCam.player.inUse();
     return h(
         "div",
         { class: "bmw-form" },
-        h("span", { class: "bmw-badge", "data-tone": live ? "up" : "accent" }, live ? "in Meet" : "active"),
-        h("p", { class: "bmw-hint bmw-spacer" }, live ? "Edits show up straight away." : "Pick “Loop camera” in Meet to send it."),
+        h("span", { class: "bmw-badge", "data-tone": "accent" }, "showing"),
+        h("p", { class: "bmw-hint bmw-spacer" }, "Edits show up straight away."),
     );
 };
 
@@ -625,7 +629,7 @@ const render = (state, { h }) => {
     const busy = BUSY_PHASES.includes(state.phase);
     const content = state.tab === "card" ? cardPanel(h, state, busy) : [recordCard(h, state, busy), clipList(h, state, busy)];
     if (state.tab !== "card") cardThumb = null;
-    return [sendingBar(h, state, busy), tabs(h, state), ...content];
+    return [...statusBar(h, state, busy), tabs(h, state), ...content];
 };
 
 // The preview shows the camera while recording and the active clip the rest of the time, and
