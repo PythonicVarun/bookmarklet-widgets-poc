@@ -33,13 +33,8 @@ jobs:
               with:
                   node-version: "lts/*"
 
-            - name: Build bookmarklets
+            - name: Build bookmarklets and site
               run: uv run build.py
-
-            - name: Collect site files
-              run: |
-                  mkdir _site
-                  cp index.html favicon.svg style.css theme.js _site/
 
             - name: Minify site
               run: uv run --no-project --with "tdewolff-minify==${MINIFY_VERSION}" python .github/scripts/minify_site.py _site

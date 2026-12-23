@@ -547,3 +547,41 @@ footer .wrap {
     will-change: transform;
     animation: theme-reveal-content 650ms linear both;
 }
+
+/* Each widget's own page. */
+.card .more {
+    display: inline-block;
+    margin-top: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
+.card .more:hover {
+    text-decoration: underline;
+}
+.widget-page .hero .wrap {
+    display: block;
+}
+.widget-page .wrap {
+    max-width: 860px;
+}
+.back {
+    display: inline-block;
+    margin-bottom: 20px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
+.back:hover {
+    text-decoration: underline;
+}
+.install {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 18px;
+    margin-top: 24px;
+}
+.install .muted {
+    font-size: 14px;
+}

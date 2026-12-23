@@ -1,0 +1,47 @@
+<section class="band">
+    <div class="wrap">
+        <h2>How it picks threads</h2>
+        <!-- Keep in step with QUERIES and FOLLOW_UP_AFTER_MS in src/gmail.js. -->
+        <div class="queries">
+            <dl>
+                <dt>Needs your reply</dt>
+                <dd>
+                    Searches <code>in:sent newer_than:30d</code> and keeps
+                    threads where the last message isn't yours. Also adds mail
+                    from <code>in:inbox newer_than:30d</code> that Gmail itself
+                    nudged with "Reply?".
+                </dd>
+                <dt>Waiting on them</dt>
+                <dd>
+                    Same <code>in:sent newer_than:30d</code> search, keeping
+                    threads where you sent the last message more than 2 days
+                    ago, or Gmail nudged with "Follow up?".
+                </dd>
+                <dt>Unread</dt>
+                <dd>
+                    Exactly what
+                    <code>in:inbox is:unread</code> returns.
+                </dd>
+                <dt>Order</dt>
+                <dd>
+                    Gmail's nudges first, then Gmail's importance score, then
+                    newest. ✓ hides a thread until a new message arrives.
+                </dd>
+            </dl>
+        </div>
+    </div>
+</section>
+
+<section class="band">
+    <div class="wrap">
+        <h2>Good to know</h2>
+        <ul class="limits">
+            <li>
+                <b>Gmail connects with one quick search.</b>When it opens, your
+                Gmail tab briefly runs a search and jumps back. That's how the
+                widget learns to ask Gmail for your threads. If Gmail later
+                drops the connection, ↻ does it again.
+            </li>
+        </ul>
+    </div>
+</section>
