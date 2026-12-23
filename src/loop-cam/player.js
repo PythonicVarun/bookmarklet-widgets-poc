@@ -92,7 +92,7 @@ export const createPlayer = ({ onUseChange } = {}) => {
     let users = 0;
     let pageUsers = 0; // tracks the page asked for, not the widget's own preview
     const fade = createSwitchFade();
-    let crossfade = true;
+    let crossfade = false;
 
     const tick = async () => {
         if (busy || !source) return; // a slow decode drops a frame instead of queueing them up

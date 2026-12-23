@@ -56,7 +56,7 @@ const createLoopCam = () => {
         tab: "clips", // "clips" | "card"
         card: loadCard(), // { title, subtitle, theme, timer }
         savedTexts: loadSavedTexts(), // the user's own card texts, shown after PRESETS
-        crossfade: loadSetting(CROSSFADE_KEY, true) !== false, // dissolve on switches, not cut
+        crossfade: loadSetting(CROSSFADE_KEY, false) === true, // dissolve on switches; off unless turned on
         seconds: LENGTH_CHOICES[0],
         countdown: 0,
         progress: 0,
