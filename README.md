@@ -22,7 +22,7 @@ Always-on-top status widgets you open with a single bookmark click. No extension
 
 ## Development
 
-Sources are ES modules in `src/`. `uv run build.py` bundles each widget with esbuild (via `npx`) and writes the bookmarklets into `index.html`. Each widget file starts with a `// bookmarklet: <name>` line and a `// about: <text>` line, which become its button and description on the install page.
+Sources are ES modules in `src/`. `uv run build.py` bundles each widget with esbuild (via `npx`) and builds the site into `_site/`: the main page listing every widget, plus a page per widget at `/<name>/` (for example `/loop-cam/`). Each widget file starts with a `// bookmarklet: <name>` line and a `// about: <text>` line, which become its button and description. A widget's own page is `pages/_template.html` filled in with the details in `pages/<name>.html`, and the build fails if that file is missing.
 
 ## License
 
