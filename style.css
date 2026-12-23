@@ -28,8 +28,7 @@
     );
     --shadow-card: 0 4px 28px rgba(0, 0, 0, 0.35);
     --shadow-glow: 0 0 70px rgba(124, 92, 252, 0.12);
-    --font-body:
-        "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-body: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: "JetBrains Mono", "Fira Code", monospace;
 }
 html.light-theme {
@@ -157,7 +156,7 @@ html.light-theme .ambient-blob {
     align-items: center;
 }
 .hero {
-    padding-top: clamp(72px,9vw,75px);
+    padding-top: clamp(72px, 9vw, 75px);
 }
 .hero-badge {
     display: inline-flex;
@@ -309,10 +308,7 @@ html.light-theme .ambient-blob {
     margin: 24px 0 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(
-        auto-fill,
-        minmax(min(100%, 300px), 1fr)
-    );
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
     gap: 16px;
 }
 .card {
@@ -355,10 +351,7 @@ html.light-theme .ambient-blob {
 
 .limits {
     display: grid;
-    grid-template-columns: repeat(
-        auto-fill,
-        minmax(min(100%, 320px), 1fr)
-    );
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
     gap: 14px 32px;
     margin: 22px 0 0;
     padding: 0;
