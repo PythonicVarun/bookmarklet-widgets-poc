@@ -39,7 +39,7 @@ jobs:
             - name: Collect site files
               run: |
                   mkdir _site
-                  cp index.html favicon.svg _site/
+                  cp index.html favicon.svg style.css theme.js _site/
 
             - name: Minify site
               run: uv run --no-project --with "tdewolff-minify==${MINIFY_VERSION}" python .github/scripts/minify_site.py _site
