@@ -1,5 +1,5 @@
 // bookmarklet: 🎥 Loop camera
-// about: On meet.google.com. Pick "Loop camera" in Meet's camera menu once, then switch from the widget between your live camera, short recorded clips of yourself, and a text card like "Be right back".
+// about: On meet.google.com. Pick "Loop camera" in Meet's camera menu once, then switch from the widget between your live camera and short recorded clips of yourself.
 import { createWidget } from "./widget-shell.js";
 import { openCameraSource } from "./loop-cam/camera.js";
 import { announceDeviceChange, installLoopDevice } from "./loop-cam/devices.js";
@@ -20,6 +20,9 @@ const MAX_SAVED_TEXTS = 20;
 // activeId for the text card; clip ids are UUIDs (or "current"), so they never clash.
 const CARD_ID = "card";
 const LIVE_ID = "live";
+// The text card is parked for now: this release sends video only. Its code stays in place;
+// set this to true to bring the "Text card" tab back.
+const TEXT_CARD_ENABLED = false;
 // Longer takes give the sequencer more matching frames to jump between, so repeats are rarer.
 // 60 s at 720p is about 1,800 frames, 150-200 MB in IndexedDB.
 const LENGTH_CHOICES = [15, 30, 60];
@@ -250,7 +253,7 @@ const createLoopCam = () => {
                 const clips = await listClips();
                 update({ clips });
                 const saved = localStorage.getItem(ACTIVE_KEY);
-                if (saved === CARD_ID) {
+                if (saved === CARD_ID && TEXT_CARD_ENABLED) {
                     showCard();
                     update({ tab: "card" });
                     return;
@@ -312,7 +315,9 @@ const totalBytes = (clips) => clips.reduce((total, clip) => total + (clip.bytes 
 
 const TIPS = "Sit the way you do in a call: eyes on the screen, blink, small nods. No talking.";
 const MIRROR_NOTE = "Text looks reversed in your own Meet preview because Meet mirrors your self-view. Everyone else sees it the right way round.";
-const HOW_TO_USE = "In Meet, open ⌄ next to the camera button and pick “Loop camera” once. Then switch here between live, a clip or the card, even mid-call.";
+const HOW_TO_USE = TEXT_CARD_ENABLED
+    ? "In Meet, open ⌄ next to the camera button and pick “Loop camera” once. Then switch here between live, a clip or the card, even mid-call."
+    : "In Meet, open ⌄ next to the camera button and pick “Loop camera” once. Then switch here between live and a clip, even mid-call.";
 
 // What's happening right now: a hint when idle, a badge and progress bar while recording.
 const statusArea = (h, state) => {
@@ -664,9 +669,10 @@ const cardPanel = (h, state, busy) => {
 
 const render = (state, { h }) => {
     const busy = BUSY_PHASES.includes(state.phase);
-    const content = state.tab === "card" ? cardPanel(h, state, busy) : [recordCard(h, state, busy), clipList(h, state, busy)];
-    if (state.tab !== "card") cardThumb = null;
-    return [...statusBar(h, state, busy), tabs(h, state), ...content];
+    const cardTab = TEXT_CARD_ENABLED && state.tab === "card";
+    const content = cardTab ? cardPanel(h, state, busy) : [recordCard(h, state, busy), clipList(h, state, busy)];
+    if (!cardTab) cardThumb = null;
+    return [...statusBar(h, state, busy), TEXT_CARD_ENABLED && tabs(h, state), ...content];
 };
 
 // The preview shows the camera while recording and the active clip the rest of the time, and
@@ -684,7 +690,7 @@ const createPreview = (h) => {
         // Mirrored while recording or live, like a selfie view; clips play as Meet will send them.
         video.style.transform = camera || loopCam.state.activeId === LIVE_ID ? "scaleX(-1)" : "";
         // The card tab has its own preview, so this one steps aside there.
-        const nothingToShow = !loopCam.player.settings || loopCam.state.tab === "card";
+        const nothingToShow = !loopCam.player.settings || (TEXT_CARD_ENABLED && loopCam.state.tab === "card");
         const hidden = !camera && nothingToShow;
         video.parentElement?.toggleAttribute("hidden", hidden);
         // Autoplay doesn't start while hidden (the widget can open on the card tab), so start
