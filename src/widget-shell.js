@@ -9,6 +9,9 @@ const REGISTRY_KEY = "__bookmarkletWidgets";
 const MAX_BACKOFF_MS = 5 * 60 * 1000;
 const WINDOW_SIZE = { width: 340, height: 440 };
 
+const MIN_PANEL = { width: 240, height: 120 };
+const SAVE_SIZE_DELAY_MS = 300;
+
 const STYLES = `
 html, body { height: 100%; margin: 0; }
 .bmw {
@@ -18,11 +21,9 @@ html, body { height: 100%; margin: 0; }
     background: var(--bg); color: var(--text);
     font: 13px/1.4 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
-@media (prefers-color-scheme: light) {
-    .bmw {
-        --bg: #f4f4fb; --surface: #ffffff; --border: #e2e2ef; --text: #1a1a2e; --muted: #555570;
-        --accent: #6a4ce0; --up: #2aaa66; --down: #d94444;
-    }
+.bmw[data-theme="light"] {
+    --bg: #f4f4fb; --surface: #ffffff; --border: #e2e2ef; --text: #1a1a2e; --muted: #555570;
+    --accent: #6a4ce0; --up: #2aaa66; --down: #d94444;
 }
 .bmw *, .bmw *::before, .bmw *::after { box-sizing: inherit; }
 /* Thin themed scrollbars instead of the browser's default grey bar. */
@@ -39,6 +40,16 @@ html, body { height: 100%; margin: 0; }
 .bmw-dot[data-state="loading"] { background: var(--accent); animation: bmw-pulse 1s ease-in-out infinite; }
 @keyframes bmw-pulse { 50% { opacity: 0.3; } }
 @media (prefers-reduced-motion: reduce) { .bmw-dot { animation: none !important; } }
+.bmw-theme { position: relative; overflow: hidden; }
+.bmw-theme > span {
+    position: absolute;
+    transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.bmw-sun { opacity: 0; transform: rotate(90deg) scale(0); }
+.bmw-moon { opacity: 1; transform: rotate(0) scale(1); }
+.bmw[data-theme="light"] .bmw-sun { opacity: 1; transform: rotate(0) scale(1); }
+.bmw[data-theme="light"] .bmw-moon { opacity: 0; transform: rotate(-90deg) scale(0); }
+@media (prefers-reduced-motion: reduce) { .bmw-theme > span { transition: none; } }
 .bmw-icon {
     all: unset; cursor: pointer; display: grid; place-items: center;
     width: 22px; height: 22px; border-radius: 6px; color: var(--muted);
@@ -126,8 +137,9 @@ button.bmw-row:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .bmw-hint { margin: 0; font-size: 12px; color: var(--muted); }
 .bmw-progress { height: 4px; border-radius: 999px; background: var(--border); overflow: hidden; }
 .bmw-progress > span { display: block; height: 100%; background: var(--accent); transition: width 0.3s linear; }
-/* The in-page panel sizes to its content, up to the window height, then scrolls. */
-.bmw[data-mode="panel"] { height: auto; min-height: 0; }
+/* The in-page panel sizes to its content up to 440px, then scrolls, until the user resizes it. */
+.bmw[data-mode="panel"] { height: auto; min-height: 0; flex: 1 1 auto; }
+.bmw[data-mode="panel"]:not([data-sized]) { max-height: ${WINDOW_SIZE.height}px; }
 .bmw[data-mode="panel"] .bmw-header { cursor: move; touch-action: none; }
 .bmw[data-mode="panel"] .bmw-header button { cursor: pointer; }
 `;
@@ -168,10 +180,43 @@ const adoptStyles = (target, win) => {
     target.adoptedStyleSheets = [sheet];
 };
 
-const openPipContainer = async (title) => {
-    const pip = await window.documentPictureInPicture.requestWindow(WINDOW_SIZE);
+const sizeKey = (id, mode) => `${REGISTRY_KEY}:${id}:size:${mode}`;
+
+const loadSize = (id, mode) => {
+    const raw = localStorage.getItem(sizeKey(id, mode));
+    if (!raw) return null;
+    try {
+        const { width, height } = JSON.parse(raw);
+        return Number.isFinite(width) && Number.isFinite(height) ? { width, height } : null;
+    } catch (error) {
+        if (!(error instanceof SyntaxError)) throw error;
+        console.warn("[bookmarklet-widget] ignoring a saved size that isn't JSON", raw);
+        return null;
+    }
+};
+
+// Saves once the user stops resizing, not on every frame of the drag.
+const sizeSaver = (id, mode) => {
+    let timer = 0;
+    return (width, height) => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+            localStorage.setItem(sizeKey(id, mode), JSON.stringify({ width: Math.round(width), height: Math.round(height) }));
+        }, SAVE_SIZE_DELAY_MS);
+    };
+};
+
+const THEME_KEY = `${REGISTRY_KEY}:theme`;
+
+const currentTheme = () =>
+    localStorage.getItem(THEME_KEY) ?? (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+
+const openPipContainer = async (title, id) => {
+    const pip = await window.documentPictureInPicture.requestWindow(loadSize(id, "pip") ?? WINDOW_SIZE);
     pip.document.title = title;
     adoptStyles(pip.document, pip);
+    const saveSize = sizeSaver(id, "pip");
+    pip.addEventListener("resize", () => saveSize(pip.innerWidth, pip.innerHeight));
     return {
         mode: "pip",
         doc: pip.document,
@@ -204,16 +249,29 @@ const makeDraggable = (host, handle) => {
     });
 };
 
+// A native resize grip grows the box from its top-left corner, so a panel still anchored to the
+// bottom-right would grow the wrong way. Pin it by top-left before any drag or resize starts.
+const pinTopLeft = (host) => {
+    const box = host.getBoundingClientRect();
+    Object.assign(host.style, { left: `${box.left}px`, top: `${box.top}px`, right: "auto", bottom: "auto" });
+};
+
 // A panel inside the page. Used where PiP isn't available, or when the widget is set to it.
 // It hides with the tab.
-const openPanelContainer = () => {
+const openPanelContainer = (id) => {
     const host = document.createElement("div");
+    const saved = loadSize(id, "panel");
     Object.assign(host.style, {
         position: "fixed",
         right: "16px",
         bottom: "16px",
-        width: `${WINDOW_SIZE.width}px`,
-        maxHeight: `${WINDOW_SIZE.height}px`,
+        width: `${saved?.width ?? WINDOW_SIZE.width}px`,
+        height: saved ? `${saved.height}px` : "",
+        minWidth: `${MIN_PANEL.width}px`,
+        minHeight: `${MIN_PANEL.height}px`,
+        maxWidth: "calc(100vw - 32px)",
+        maxHeight: "calc(100vh - 32px)",
+        resize: "both",
         display: "flex",
         flexDirection: "column",
         zIndex: "2147483647",
@@ -224,8 +282,19 @@ const openPanelContainer = () => {
     const shadow = host.attachShadow({ mode: "open" });
     adoptStyles(shadow, window);
     const mount = document.createElement("div");
+    if (saved) mount.dataset.sized = "";
     shadow.append(mount);
     document.documentElement.append(host);
+
+    host.addEventListener("pointerdown", () => pinTopLeft(host), { capture: true });
+    const saveSize = sizeSaver(id, "panel");
+    // The grip sets an inline height; until then the panel follows its content.
+    const watcher = new ResizeObserver(() => {
+        if (!host.style.height) return;
+        mount.dataset.sized = "";
+        saveSize(host.offsetWidth, host.offsetHeight);
+    });
+    watcher.observe(host);
 
     const closedCallbacks = [];
     return {
@@ -234,6 +303,7 @@ const openPanelContainer = () => {
         mount,
         makeDraggable: (handle) => makeDraggable(host, handle),
         close: () => {
+            watcher.disconnect();
             host.remove();
             closedCallbacks.forEach((callback) => callback());
         },
@@ -243,16 +313,16 @@ const openPanelContainer = () => {
 
 const pipSupported = () => "documentPictureInPicture" in window;
 
-const openContainer = async (title, preferred) => {
+const openContainer = async (title, preferred, id) => {
     if (preferred === "pip" && pipSupported()) {
         try {
-            return await openPipContainer(title);
+            return await openPipContainer(title, id);
         } catch (error) {
             // Usually NotAllowedError: no user gesture (e.g. run from the console).
             console.warn("[bookmarklet-widget] Picture-in-Picture refused, using an in-page panel", error);
         }
     }
-    return openPanelContainer();
+    return openPanelContainer(id);
 };
 
 // Which container a switchable widget opens in, remembered per widget on this site.
@@ -288,7 +358,7 @@ export const createWidget = async (site) => {
         return;
     }
 
-    const container = await openContainer(site.title, preferredMode(site));
+    const container = await openContainer(site.title, preferredMode(site), site.id);
     registry[site.id] = container;
     const h = createElementFactory(container.doc);
 
@@ -372,6 +442,12 @@ export const createWidget = async (site) => {
             : pipSupported() &&
               h("button", { class: "bmw-icon", title: "Pop out into a floating window", "aria-label": "Pop out", onclick: switchMode }, "⧉"));
 
+    const toggleTheme = () => {
+        const next = container.mount.dataset.theme === "light" ? "dark" : "light";
+        localStorage.setItem(THEME_KEY, next);
+        container.mount.dataset.theme = next;
+    };
+
     const header = h(
         "header",
         { class: "bmw-header" },
@@ -379,6 +455,12 @@ export const createWidget = async (site) => {
         h("span", { class: "bmw-title" }, site.title),
         updated,
         h("button", { class: "bmw-icon", title: "Refresh now", "aria-label": "Refresh", onclick: () => refresh() }, "↻"),
+        h(
+            "button",
+            { class: "bmw-icon bmw-theme", title: "Switch light or dark", "aria-label": "Toggle theme", onclick: toggleTheme },
+            h("span", { class: "bmw-sun", "aria-hidden": "true" }, "☀"),
+            h("span", { class: "bmw-moon", "aria-hidden": "true" }, "☾"),
+        ),
         modeButton,
         h("button", { class: "bmw-icon", title: "Close", "aria-label": "Close", onclick: container.close }, "✕"),
     );
@@ -386,6 +468,7 @@ export const createWidget = async (site) => {
     if (site.footer) footer.append(...[site.footer({ h, refresh })].flat());
     container.mount.classList.add("bmw");
     container.mount.dataset.mode = container.mode;
+    container.mount.dataset.theme = currentTheme();
     container.mount.append(header, errorBanner, body, footer);
     container.makeDraggable?.(header);
 
