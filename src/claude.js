@@ -23,5 +23,8 @@ createChatStatusWidget({
     text: '[data-reply-words="true"]',
     generating: '[data-testid="assistant-message"][data-is-streaming="true"]',
     chatPath: /^\/chat\/[0-9a-f-]+/,
-    readTitle: () => (TITLE_SUFFIX.test(document.title) ? document.title.replace(TITLE_SUFFIX, "") : ""),
+    readTitle: () =>
+        TITLE_SUFFIX.test(document.title)
+            ? document.title.replace(TITLE_SUFFIX, "")
+            : "",
 });

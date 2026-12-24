@@ -24,7 +24,8 @@ const readWatchlist = () => {
     return raw ? JSON.parse(raw) : DEFAULT_WATCHLIST;
 };
 
-const saveWatchlist = (symbols) => localStorage.setItem(WATCHLIST_KEY, JSON.stringify(symbols));
+const saveWatchlist = (symbols) =>
+    localStorage.setItem(WATCHLIST_KEY, JSON.stringify(symbols));
 
 const getJson = async (url) => (await fetchOk(url)).json();
 
@@ -35,13 +36,21 @@ const fetchMarket = async () => {
 
 const fetchIndices = async () => {
     const { data } = await getJson(INDICES);
-    return SHOWN_INDICES.map((name) => data.find((entry) => entry.indexName === name)).filter(Boolean);
+    return SHOWN_INDICES.map((name) =>
+        data.find((entry) => entry.indexName === name),
+    ).filter(Boolean);
 };
 
 const fetchQuote = async (symbol) => {
     const { equityResponse } = await getJson(quoteUrl(symbol));
     const { metaData, orderBook } = equityResponse[0];
-    return { symbol, name: metaData.companyName, last: orderBook.lastPrice, change: metaData.change, pChange: metaData.pChange };
+    return {
+        symbol,
+        name: metaData.companyName,
+        last: orderBook.lastPrice,
+        change: metaData.change,
+        pChange: metaData.pChange,
+    };
 };
 
 // A bad symbol shouldn't blank the whole widget, so each quote settles on its own. A blocked
@@ -50,20 +59,33 @@ const fetchQuotes = async (symbols) => {
     const results = await Promise.allSettled(symbols.map(fetchQuote));
     return results.map((result, i) => {
         if (result.status === "fulfilled") return result.value;
-        if (result.reason instanceof HttpError && result.reason.status === 404) return { symbol: symbols[i], missing: true };
+        if (result.reason instanceof HttpError && result.reason.status === 404)
+            return { symbol: symbols[i], missing: true };
         throw result.reason;
     });
 };
 
 const fetchState = async () => {
-    const [market, indices, quotes] = await Promise.all([fetchMarket(), fetchIndices(), fetchQuotes(readWatchlist())]);
+    const [market, indices, quotes] = await Promise.all([
+        fetchMarket(),
+        fetchIndices(),
+        fetchQuotes(readWatchlist()),
+    ]);
     return { market, indices, quotes };
 };
 
-const formatPrice = (value) => value.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const formatPrice = (value) =>
+    value.toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    });
 
 const changeBadge = (h, pChange) =>
-    h("span", { class: "bmw-badge", "data-tone": pChange >= 0 ? "up" : "down" }, `${pChange >= 0 ? "+" : ""}${pChange.toFixed(2)}%`);
+    h(
+        "span",
+        { class: "bmw-badge", "data-tone": pChange >= 0 ? "up" : "down" },
+        `${pChange >= 0 ? "+" : ""}${pChange.toFixed(2)}%`,
+    );
 
 const priceRow = (h, { label, sub, last, pChange }, action) =>
     h(
@@ -72,7 +94,12 @@ const priceRow = (h, { label, sub, last, pChange }, action) =>
         h(
             "div",
             { class: "bmw-row" },
-            h("span", { class: "bmw-row-main" }, h("strong", {}, label), sub && h("span", { class: "bmw-sub" }, sub)),
+            h(
+                "span",
+                { class: "bmw-row-main" },
+                h("strong", {}, label),
+                sub && h("span", { class: "bmw-sub" }, sub),
+            ),
             h("span", { class: "bmw-num" }, formatPrice(last)),
             changeBadge(h, pChange),
         ),
@@ -99,8 +126,21 @@ const marketRow = (h, market) => {
     return h(
         "section",
         { class: "bmw-row" },
-        h("span", { class: "bmw-row-main" }, h("strong", {}, "Capital market"), h("span", { class: "bmw-sub" }, `${market.marketStatusMessage} · ${market.tradeDate}`)),
-        h("span", { class: "bmw-badge", "data-tone": open ? "up" : undefined }, open ? "Open" : market.marketStatus),
+        h(
+            "span",
+            { class: "bmw-row-main" },
+            h("strong", {}, "Capital market"),
+            h(
+                "span",
+                { class: "bmw-sub" },
+                `${market.marketStatusMessage} · ${market.tradeDate}`,
+            ),
+        ),
+        h(
+            "span",
+            { class: "bmw-badge", "data-tone": open ? "up" : undefined },
+            open ? "Open" : market.marketStatus,
+        ),
     );
 };
 
@@ -109,31 +149,69 @@ const quoteRow = (h, quote, refresh) =>
         ? h(
               "li",
               { class: "bmw-item" },
-              h("div", { class: "bmw-row" }, h("span", { class: "bmw-row-main" }, h("strong", {}, quote.symbol), h("span", { class: "bmw-sub" }, "Not found on NSE"))),
+              h(
+                  "div",
+                  { class: "bmw-row" },
+                  h(
+                      "span",
+                      { class: "bmw-row-main" },
+                      h("strong", {}, quote.symbol),
+                      h("span", { class: "bmw-sub" }, "Not found on NSE"),
+                  ),
+              ),
               removeButton(h, quote.symbol, refresh),
           )
-        : priceRow(h, { label: quote.symbol, sub: quote.name, last: quote.last, pChange: quote.pChange }, removeButton(h, quote.symbol, refresh));
+        : priceRow(
+              h,
+              {
+                  label: quote.symbol,
+                  sub: quote.name,
+                  last: quote.last,
+                  pChange: quote.pChange,
+              },
+              removeButton(h, quote.symbol, refresh),
+          );
 
-const render = ({ market, indices, quotes }, { h, refresh }) => [
-    market && marketRow(h, market),
-    h(
-        "section",
-        {},
-        h("p", { class: "bmw-section-title" }, "Indices"),
-        h("ul", { class: "bmw-list" }, indices.map((index) => priceRow(h, { label: index.indexName, last: index.last, pChange: index.percChange }))),
-    ),
-    h(
-        "section",
-        {},
-        h("p", { class: "bmw-section-title" }, "Watchlist"),
-        quotes.length
-            ? h("ul", { class: "bmw-list" }, quotes.map((quote) => quoteRow(h, quote, refresh)))
-            : h("p", { class: "bmw-muted" }, "Empty. Add a symbol below."),
-    ),
-].filter(Boolean);
+const render = ({ market, indices, quotes }, { h, refresh }) =>
+    [
+        market && marketRow(h, market),
+        h(
+            "section",
+            {},
+            h("p", { class: "bmw-section-title" }, "Indices"),
+            h(
+                "ul",
+                { class: "bmw-list" },
+                indices.map((index) =>
+                    priceRow(h, {
+                        label: index.indexName,
+                        last: index.last,
+                        pChange: index.percChange,
+                    }),
+                ),
+            ),
+        ),
+        h(
+            "section",
+            {},
+            h("p", { class: "bmw-section-title" }, "Watchlist"),
+            quotes.length
+                ? h(
+                      "ul",
+                      { class: "bmw-list" },
+                      quotes.map((quote) => quoteRow(h, quote, refresh)),
+                  )
+                : h("p", { class: "bmw-muted" }, "Empty. Add a symbol below."),
+        ),
+    ].filter(Boolean);
 
 const footer = ({ h, refresh }) => {
-    const input = h("input", { class: "bmw-input", placeholder: "Add symbol, e.g. SBIN", "aria-label": "Symbol to add", maxlength: 20 });
+    const input = h("input", {
+        class: "bmw-input",
+        placeholder: "Add symbol, e.g. SBIN",
+        "aria-label": "Symbol to add",
+        maxlength: 20,
+    });
     return h(
         "form",
         {
@@ -143,7 +221,8 @@ const footer = ({ h, refresh }) => {
                 const symbol = input.value.trim().toUpperCase();
                 if (!SYMBOL_PATTERN.test(symbol)) return;
                 const symbols = readWatchlist();
-                if (!symbols.includes(symbol)) saveWatchlist([...symbols, symbol]);
+                if (!symbols.includes(symbol))
+                    saveWatchlist([...symbols, symbol]);
                 input.value = "";
                 refresh();
             },
@@ -168,4 +247,6 @@ createWidget({
     render,
     footer,
     describeError,
-}).catch((error) => console.error("[bookmarklet-widget:nse-watchlist] failed to start", error));
+}).catch((error) =>
+    console.error("[bookmarklet-widget:nse-watchlist] failed to start", error),
+);

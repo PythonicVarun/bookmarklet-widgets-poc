@@ -22,5 +22,8 @@ createChatStatusWidget({
     text: "message-content",
     generating: 'button[aria-label*="Stop" i]',
     chatPath: /^\/app\/[0-9a-f]+/,
-    readTitle: () => (TITLE_SUFFIX.test(document.title) ? document.title.replace(TITLE_SUFFIX, "") : ""),
+    readTitle: () =>
+        TITLE_SUFFIX.test(document.title)
+            ? document.title.replace(TITLE_SUFFIX, "")
+            : "",
 });

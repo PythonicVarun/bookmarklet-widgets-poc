@@ -25,7 +25,8 @@ const PAGE_CONTROL = ".pageControl";
 const PAGE_LABEL = ".pageLabel";
 const PAGE_NEXT = ".pageForward";
 const PAGE_BACK = ".pageBack";
-const ICONS = "mat-icon, .material-icons, .material-icons-extended, [class*='material-symbols'], svg, style, script";
+const ICONS =
+    "mat-icon, .material-icons, .material-icons-extended, [class*='material-symbols'], svg, style, script";
 
 const CHANGE_THROTTLE_MS = 600;
 const FRAME_POLL_MS = 2000;
@@ -43,7 +44,10 @@ const MIN_CHART_SIZE = { width: 60, height: 40 };
 const styleOf = (el) => el.ownerDocument.defaultView.getComputedStyle(el);
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+const nextFrame = () =>
+    new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    );
 
 const waitForQuiet = (root, maxMs = SETTLE_MAX_MS, quietMs = QUIET_MS) =>
     new Promise((resolve) => {
@@ -58,7 +62,12 @@ const waitForQuiet = (root, maxMs = SETTLE_MAX_MS, quietMs = QUIET_MS) =>
             clearTimeout(quietTimer);
             quietTimer = setTimeout(done, quietMs);
         });
-        observer.observe(root, { childList: true, subtree: true, characterData: true, attributes: true });
+        observer.observe(root, {
+            childList: true,
+            subtree: true,
+            characterData: true,
+            attributes: true,
+        });
         quietTimer = setTimeout(done, quietMs);
         const capTimer = setTimeout(done, maxMs);
     });
@@ -80,12 +89,19 @@ const waitUntil = async (test, timeoutMs, everyMs = 100) => {
 const isVisible = (el) => {
     const box = el.getBoundingClientRect();
     if (box.width < 4 || box.height < 4) return false;
-    return typeof el.checkVisibility === "function" ? el.checkVisibility({ visibilityProperty: true }) : true;
+    return typeof el.checkVisibility === "function"
+        ? el.checkVisibility({ visibilityProperty: true })
+        : true;
 };
 
 // A custom element like <upgraded-table> can be display: inline or contents and report an empty
 // box even though its content shows, so fall back to its first visible part.
-const shownPart = (el) => (isVisible(el) ? el : [...el.querySelectorAll(`${HEADER_ROW}, ${BODY}, :scope > *`)].find(isVisible) ?? null);
+const shownPart = (el) =>
+    isVisible(el)
+        ? el
+        : ([...el.querySelectorAll(`${HEADER_ROW}, ${BODY}, :scope > *`)].find(
+              isVisible,
+          ) ?? null);
 
 const cleanText = (text) =>
     text
@@ -100,10 +116,18 @@ const cleanText = (text) =>
 // Drops icon ligatures ("arrow_drop_down") and SVG labels, keeps line breaks.
 const visibleText = (el) => {
     let out = "";
-    const walker = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
-        acceptNode: (node) =>
-            node.nodeType === Node.ELEMENT_NODE && node !== el && node.matches(ICONS) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
-    });
+    const walker = el.ownerDocument.createTreeWalker(
+        el,
+        NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+        {
+            acceptNode: (node) =>
+                node.nodeType === Node.ELEMENT_NODE &&
+                node !== el &&
+                node.matches(ICONS)
+                    ? NodeFilter.FILTER_REJECT
+                    : NodeFilter.FILTER_ACCEPT,
+        },
+    );
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         if (node.nodeType === Node.TEXT_NODE) out += node.nodeValue;
         else if (node.tagName === "BR") out += "\n";
@@ -136,15 +160,27 @@ const headerValue = (cell) => {
 
 // The report around a table can use "row" or "cell" classes too, so stop at the table.
 const closestWithin = (el, selector, stop) => {
-    for (let node = el; node && node !== stop; node = node.parentElement) if (node.matches(selector)) return node;
+    for (let node = el; node && node !== stop; node = node.parentElement)
+        if (node.matches(selector)) return node;
     return null;
 };
 
-const isPinned = (el, root) => Boolean(closestWithin(el, "[class*='leftPinned'], [class*='LeftPinned']", root));
+const isPinned = (el, root) =>
+    Boolean(
+        closestWithin(el, "[class*='leftPinned'], [class*='LeftPinned']", root),
+    );
 
-const ownRows = (container) => [...container.querySelectorAll(ROW)].filter((row) => !closestWithin(row.parentElement, ROW, container));
+const ownRows = (container) =>
+    [...container.querySelectorAll(ROW)].filter(
+        (row) => !closestWithin(row.parentElement, ROW, container),
+    );
 
-const ownCells = (row) => [...row.querySelectorAll(CELL)].filter((cell) => !closestWithin(cell.parentElement, CELL, row) && !closestWithin(cell.parentElement, ROW, row));
+const ownCells = (row) =>
+    [...row.querySelectorAll(CELL)].filter(
+        (cell) =>
+            !closestWithin(cell.parentElement, CELL, row) &&
+            !closestWithin(cell.parentElement, ROW, row),
+    );
 
 // Rows carry "block-B index-I", I restarting at 0 in each block of 16 (checked on a live report,
 // 24 Dec 2026), so both are needed for the row's place in the page.
@@ -166,23 +202,52 @@ const findLookerTables = (doc) => {
     for (const body of doc.querySelectorAll(BODY)) {
         if (body.closest(TABLE_ROOT)) continue;
         let node = body.parentElement;
-        for (let depth = 0; node && depth < 6; depth += 1, node = node.parentElement) {
+        for (
+            let depth = 0;
+            node && depth < 6;
+            depth += 1, node = node.parentElement
+        ) {
             if (node.querySelector(HEADER_ROW)) {
                 roots.add(node);
                 break;
             }
         }
     }
-    return [...roots].filter((root) => ![...roots].some((other) => other !== root && other.contains(root))).filter(shownPart);
+    return [...roots]
+        .filter(
+            (root) =>
+                ![...roots].some(
+                    (other) => other !== root && other.contains(root),
+                ),
+        )
+        .filter(shownPart);
 };
 
 // Screen-reader-only content keeps its size inside a 1px clipping box, so look for the box.
 const isClippedAway = (el) => {
-    for (let node = el.parentElement; node && node !== el.ownerDocument.body; node = node.parentElement) {
+    for (
+        let node = el.parentElement;
+        node && node !== el.ownerDocument.body;
+        node = node.parentElement
+    ) {
         const style = styleOf(node);
-        if (style.clip !== "auto" && style.clip !== "" && style.position === "absolute") return true;
-        if (style.clipPath && style.clipPath !== "none" && /inset\(\s*50%|circle\(\s*0/.test(style.clipPath)) return true;
-        if (/(hidden|clip)/.test(style.overflow) || /(hidden|clip)/.test(style.overflowX) || /(hidden|clip)/.test(style.overflowY)) {
+        if (
+            style.clip !== "auto" &&
+            style.clip !== "" &&
+            style.position === "absolute"
+        )
+            return true;
+        if (
+            style.clipPath &&
+            style.clipPath !== "none" &&
+            /inset\(\s*50%|circle\(\s*0/.test(style.clipPath)
+        )
+            return true;
+        if (
+            /(hidden|clip)/.test(style.overflow) ||
+            /(hidden|clip)/.test(style.overflowX) ||
+            /(hidden|clip)/.test(style.overflowY)
+        ) {
             const box = node.getBoundingClientRect();
             if (box.width < 4 || box.height < 4) return true;
         }
@@ -192,14 +257,27 @@ const isClippedAway = (el) => {
 
 const isChart = (el) => {
     const box = el.getBoundingClientRect();
-    return box.width >= MIN_CHART_SIZE.width && box.height >= MIN_CHART_SIZE.height && !el.parentElement?.closest("svg") && isVisible(el);
+    return (
+        box.width >= MIN_CHART_SIZE.width &&
+        box.height >= MIN_CHART_SIZE.height &&
+        !el.parentElement?.closest("svg") &&
+        isVisible(el)
+    );
 };
 
 // A chart's hidden data table has a labelled group of its own, so take the outermost group.
 const componentOf = (el) => {
     let found = null;
-    for (let node = el.parentElement; node && node !== el.ownerDocument.body; node = node.parentElement) {
-        if (node.getAttribute("role") === "group" && node.hasAttribute("aria-label")) found = node;
+    for (
+        let node = el.parentElement;
+        node && node !== el.ownerDocument.body;
+        node = node.parentElement
+    ) {
+        if (
+            node.getAttribute("role") === "group" &&
+            node.hasAttribute("aria-label")
+        )
+            found = node;
     }
     return found;
 };
@@ -209,42 +287,70 @@ const GRID = "table, [role='table'], [role='grid'], [role='treegrid']";
 // For community visualisations. Each chart's hidden screen-reader table is skipped.
 const findHtmlTables = (doc, lookerRoots) =>
     [...doc.querySelectorAll(GRID)].filter((el) => {
-        if (lookerRoots.some((root) => root.contains(el) || el.contains(root))) return false;
+        if (lookerRoots.some((root) => root.contains(el) || el.contains(root)))
+            return false;
         if (el.parentElement?.closest(GRID) || el.closest("svg")) return false;
         if (!isVisible(el) || isClippedAway(el)) return false;
         const component = componentOf(el);
-        return !component || ![...component.querySelectorAll("svg, canvas")].some((chart) => !el.contains(chart) && isChart(chart));
+        return (
+            !component ||
+            ![...component.querySelectorAll("svg, canvas")].some(
+                (chart) => !el.contains(chart) && isChart(chart),
+            )
+        );
     });
 
 const countCharts = (doc, tableRoots) => {
     const components = new Set();
     for (const el of doc.querySelectorAll("svg, canvas")) {
-        if (tableRoots.some((root) => root.contains(el)) || !isChart(el)) continue;
+        if (tableRoots.some((root) => root.contains(el)) || !isChart(el))
+            continue;
         components.add(componentOf(el) ?? el);
     }
     return components.size;
 };
 
 const parsePageLabel = (text) => {
-    const numbers = (text ?? "").match(/\d[\d.,\s\u00a0\u202f]*/g)?.map((part) => Number(part.replace(/[^\d]/g, ""))) ?? [];
+    const numbers =
+        (text ?? "")
+            .match(/\d[\d.,\s\u00a0\u202f]*/g)
+            ?.map((part) => Number(part.replace(/[^\d]/g, ""))) ?? [];
     if (numbers.length < 3) return null;
     const [from, to, total] = numbers.slice(-3);
-    return Number.isFinite(from) && Number.isFinite(to) && Number.isFinite(total) && from <= to ? { from, to, total } : null;
+    return Number.isFinite(from) &&
+        Number.isFinite(to) &&
+        Number.isFinite(total) &&
+        from <= to
+        ? { from, to, total }
+        : null;
 };
 
 const findPageControl = (root, allRoots) => {
     let node = root;
-    for (let depth = 0; node && depth < 5; depth += 1, node = node.parentElement) {
+    for (
+        let depth = 0;
+        node && depth < 5;
+        depth += 1, node = node.parentElement
+    ) {
         const control = node.querySelector(PAGE_CONTROL);
         if (control) return control;
         const parent = node.parentElement;
-        if (!parent || allRoots.some((other) => other !== root && parent.contains(other))) return null;
+        if (
+            !parent ||
+            allRoots.some((other) => other !== root && parent.contains(other))
+        )
+            return null;
     }
     return null;
 };
 
 // "91 - 100 / 100" is the last page; "1 - 100 / 100+" (total not known yet) isn't.
-const isLastPage = (state) => Boolean(state.label && state.label.to >= state.label.total && !/\+/.test(state.labelText));
+const isLastPage = (state) =>
+    Boolean(
+        state.label &&
+        state.label.to >= state.label.total &&
+        !/\+/.test(state.labelText),
+    );
 
 const isDisabled = (button) =>
     !button ||
@@ -254,15 +360,22 @@ const isDisabled = (button) =>
     button.getAttribute("tabindex") === "-1";
 
 const readHeader = (root) => {
-    const rows = [...root.querySelectorAll(HEADER_ROW)].filter((row) => !closestWithin(row.parentElement, HEADER_ROW, root));
+    const rows = [...root.querySelectorAll(HEADER_ROW)].filter(
+        (row) => !closestWithin(row.parentElement, HEADER_ROW, root),
+    );
     const pinned = rows.filter((row) => isPinned(row, root));
     const center = rows.filter((row) => !isPinned(row, root));
     const cellsOf = (row) => {
-        const cells = [...row.querySelectorAll(HEADER_CELL)].filter((cell) => !closestWithin(cell.parentElement, HEADER_CELL, row));
+        const cells = [...row.querySelectorAll(HEADER_CELL)].filter(
+            (cell) => !closestWithin(cell.parentElement, HEADER_CELL, row),
+        );
         return (cells.length ? cells : [...row.children]).map(headerValue);
     };
-    if (pinned.length && pinned.length === center.length) return center.map((row, i) => [...cellsOf(pinned[i]), ...cellsOf(row)]);
-    return [...pinned, ...center].map(cellsOf).filter((cells) => cells.some(Boolean));
+    if (pinned.length && pinned.length === center.length)
+        return center.map((row, i) => [...cellsOf(pinned[i]), ...cellsOf(row)]);
+    return [...pinned, ...center]
+        .map(cellsOf)
+        .filter((cells) => cells.some(Boolean));
 };
 
 // Pinned and scrolling halves are separate lists, matched by index, else by position.
@@ -270,19 +383,31 @@ const readRows = (root) => {
     const body = root.querySelector(BODY) ?? root;
     const center = body.querySelector(".centerColsContainer");
     const pinned = body.querySelector(".leftPinnedColsContainer");
-    const centerRows = ownRows(center ?? body).filter((row) => center || !isPinned(row, root));
+    const centerRows = ownRows(center ?? body).filter(
+        (row) => center || !isPinned(row, root),
+    );
     const pinnedRows = pinned ? ownRows(pinned) : [];
-    const pinnedByIndex = new Map(pinnedRows.map((row) => [rowIndex(row), row]));
-    return centerRows
-        .map((row, i) => {
-            const index = rowIndex(row);
-            const partner = index !== null && pinnedByIndex.has(index) ? pinnedByIndex.get(index) : pinnedRows[i];
-            const cells = [...(partner ? ownCells(partner).map(cellValue) : []), ...ownCells(row).map(cellValue)];
-            return { index, cells, blank: !cells.some(Boolean) };
-        });
+    const pinnedByIndex = new Map(
+        pinnedRows.map((row) => [rowIndex(row), row]),
+    );
+    return centerRows.map((row, i) => {
+        const index = rowIndex(row);
+        const partner =
+            index !== null && pinnedByIndex.has(index)
+                ? pinnedByIndex.get(index)
+                : pinnedRows[i];
+        const cells = [
+            ...(partner ? ownCells(partner).map(cellValue) : []),
+            ...ownCells(row).map(cellValue),
+        ];
+        return { index, cells, blank: !cells.some(Boolean) };
+    });
 };
 
-const readWindow = (root) => readRows(root).filter((row) => !row.blank).map((row) => row.cells);
+const readWindow = (root) =>
+    readRows(root)
+        .filter((row) => !row.blank)
+        .map((row) => row.cells);
 
 const windowKey = (root) => JSON.stringify(readWindow(root));
 
@@ -290,28 +415,51 @@ const windowKey = (root) => JSON.stringify(readWindow(root));
 const findScrollers = (root) => {
     const inside = [root, ...root.querySelectorAll("*")];
     const around = [];
-    for (let node = root.parentElement, depth = 0; node && node !== root.ownerDocument.body && depth < 8; node = node.parentElement, depth += 1) {
+    for (
+        let node = root.parentElement, depth = 0;
+        node && node !== root.ownerDocument.body && depth < 8;
+        node = node.parentElement, depth += 1
+    ) {
         around.push(node);
         if (node.matches(".lego-component, [role='group'][aria-label]")) break;
     }
     const rowCount = root.querySelectorAll(ROW).length;
     return [...inside, ...around]
-        .filter((el) => el.clientHeight > 0 && el.scrollHeight > el.clientHeight + 2 && (el.contains(root) || el.querySelector(ROW)))
+        .filter(
+            (el) =>
+                el.clientHeight > 0 &&
+                el.scrollHeight > el.clientHeight + 2 &&
+                (el.contains(root) || el.querySelector(ROW)),
+        )
         .map((el) => ({
             el,
-            rows: el.contains(root) ? rowCount : el.querySelectorAll(ROW).length,
-            visible: /(auto|scroll|overlay)/.test(styleOf(el).overflowY) ? 1 : 0,
+            rows: el.contains(root)
+                ? rowCount
+                : el.querySelectorAll(ROW).length,
+            visible: /(auto|scroll|overlay)/.test(styleOf(el).overflowY)
+                ? 1
+                : 0,
         }))
         .sort((a, b) => b.visible - a.visible || b.rows - a.rows)
         .map((entry) => entry.el);
 };
 
 const spaceBelow = (root) =>
-    Math.max(0, ...[...root.querySelectorAll(".bottom-dummy")].map((el) => el.getBoundingClientRect().height));
+    Math.max(
+        0,
+        ...[...root.querySelectorAll(".bottom-dummy")].map(
+            (el) => el.getBoundingClientRect().height,
+        ),
+    );
 
 // Looker keeps the scroll offset across page changes, so page 1 can open partway down.
 const spaceAbove = (root) =>
-    Math.max(0, ...[...root.querySelectorAll(".top-dummy")].map((el) => el.getBoundingClientRect().height));
+    Math.max(
+        0,
+        ...[...root.querySelectorAll(".top-dummy")].map(
+            (el) => el.getBoundingClientRect().height,
+        ),
+    );
 
 // Joins on whole runs of rows, so a genuinely repeated row keeps both copies. False means no
 // overlap, so rows may have been skipped.
@@ -334,7 +482,9 @@ const mergeWindow = (rows, keys, window) => {
     }
     rows.push(...window.slice(overlap));
     keys.push(...windowKeys.slice(overlap));
-    return overlap > 0 || keys.length === windowKeys.length || window.length === 0;
+    return (
+        overlap > 0 || keys.length === windowKeys.length || window.length === 0
+    );
 };
 
 const createCollector = () => {
@@ -346,7 +496,11 @@ const createCollector = () => {
     let indexed = true;
     return {
         add(window) {
-            if (indexed && window.length && window.every((row) => row.index !== null)) {
+            if (
+                indexed &&
+                window.length &&
+                window.every((row) => row.index !== null)
+            ) {
                 for (const row of window) {
                     seen.add(row.index);
                     if (!row.blank) byIndex.set(row.index, row.cells);
@@ -362,7 +516,14 @@ const createCollector = () => {
                 byIndex.clear();
             }
             indexed = false;
-            if (!mergeWindow(rows, keys, window.filter((row) => !row.blank).map((row) => row.cells))) gaps += 1;
+            if (
+                !mergeWindow(
+                    rows,
+                    keys,
+                    window.filter((row) => !row.blank).map((row) => row.cells),
+                )
+            )
+                gaps += 1;
         },
         get count() {
             return indexed ? byIndex.size : rows.length;
@@ -373,14 +534,26 @@ const createCollector = () => {
             const blocks = new Map();
             for (const key of seen) {
                 const block = Math.floor(key / BLOCK_SPAN);
-                blocks.set(block, [...(blocks.get(block) ?? []), key % BLOCK_SPAN]);
+                blocks.set(block, [
+                    ...(blocks.get(block) ?? []),
+                    key % BLOCK_SPAN,
+                ]);
             }
             let holes = 0;
-            for (const indexes of blocks.values()) holes += Math.max(...indexes) + 1 - indexes.length;
+            for (const indexes of blocks.values())
+                holes += Math.max(...indexes) + 1 - indexes.length;
             const blockNumbers = [...blocks.keys()];
-            if (blockNumbers.length) holes += Math.max(...blockNumbers) - Math.min(...blockNumbers) + 1 - blockNumbers.length;
+            if (blockNumbers.length)
+                holes +=
+                    Math.max(...blockNumbers) -
+                    Math.min(...blockNumbers) +
+                    1 -
+                    blockNumbers.length;
             const indexes = [...byIndex.keys()].sort((a, b) => a - b);
-            return { rows: indexes.map((index) => byIndex.get(index)), gaps: holes > 0 ? holes : 0 };
+            return {
+                rows: indexes.map((index) => byIndex.get(index)),
+                gaps: holes > 0 ? holes : 0,
+            };
         },
     };
 };
@@ -395,7 +568,13 @@ const readAllScrolled = async (root, report, expected = null) => {
     const page = [view.scrollX, view.scrollY];
     const nudge = (el, deltaY = 120) => {
         el.dispatchEvent(new Event("scroll"));
-        el.dispatchEvent(new WheelEvent("wheel", { deltaY, bubbles: true, cancelable: true }));
+        el.dispatchEvent(
+            new WheelEvent("wheel", {
+                deltaY,
+                bubbles: true,
+                cancelable: true,
+            }),
+        );
     };
     const done = () => expected !== null && collector.count >= expected;
 
@@ -404,41 +583,79 @@ const readAllScrolled = async (root, report, expected = null) => {
         el.dispatchEvent(new Event("scroll"));
     }
     if (scrollers.length) await settle(root);
-    for (let step = 0; step < MAX_SCROLL_STEPS && spaceAbove(root) > 1; step += 1) {
+    for (
+        let step = 0;
+        step < MAX_SCROLL_STEPS && spaceAbove(root) > 1;
+        step += 1
+    ) {
         const shown = windowKey(root);
-        const first = ownRows(root.querySelector(".centerColsContainer") ?? root.querySelector(BODY) ?? root)[0];
+        const first = ownRows(
+            root.querySelector(".centerColsContainer") ??
+                root.querySelector(BODY) ??
+                root,
+        )[0];
         if (!first) break;
         first.scrollIntoView({ block: "end" });
         nudge(first.parentElement, -120);
-        if (!(await waitUntil(() => windowKey(root) !== shown, SETTLE_MAX_MS, 30))) break;
+        if (
+            !(await waitUntil(
+                () => windowKey(root) !== shown,
+                SETTLE_MAX_MS,
+                30,
+            ))
+        )
+            break;
         await waitForQuiet(root, SETTLE_MAX_MS, SCROLL_QUIET_MS);
     }
     collector.add(readRows(root));
     report?.(collector.count);
 
     let stuck = 0;
-    for (let step = 0; step < MAX_SCROLL_STEPS && collector.count < MAX_ROWS && !done(); step += 1) {
+    for (
+        let step = 0;
+        step < MAX_SCROLL_STEPS && collector.count < MAX_ROWS && !done();
+        step += 1
+    ) {
         const shown = windowKey(root);
         const more = spaceBelow(root) > 1;
-        const atEnd = !scroller || scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
+        const atEnd =
+            !scroller ||
+            scroller.scrollTop + scroller.clientHeight >=
+                scroller.scrollHeight - 2;
         if (atEnd && !more) break;
 
         // Most of a screen per step, keeping some rows in common so the windows can be joined.
         if (scroller && !atEnd) {
-            scroller.scrollTop += Math.max(24, Math.floor(scroller.clientHeight * 0.75));
+            scroller.scrollTop += Math.max(
+                24,
+                Math.floor(scroller.clientHeight * 0.75),
+            );
             nudge(scroller);
         }
         await nextFrame();
         let redrawn = windowKey(root) !== shown;
-        if (!redrawn && (more || !atEnd)) redrawn = await waitUntil(() => windowKey(root) !== shown, STATIC_CHECK_MS, 30);
+        if (!redrawn && (more || !atEnd))
+            redrawn = await waitUntil(
+                () => windowKey(root) !== shown,
+                STATIC_CHECK_MS,
+                30,
+            );
         if (!redrawn && more) {
-            const rows = ownRows(root.querySelector(".centerColsContainer") ?? root.querySelector(BODY) ?? root);
+            const rows = ownRows(
+                root.querySelector(".centerColsContainer") ??
+                    root.querySelector(BODY) ??
+                    root,
+            );
             const last = rows[rows.length - 1];
             if (last) {
                 last.scrollIntoView({ block: "start" });
                 nudge(last.parentElement);
             }
-            redrawn = await waitUntil(() => windowKey(root) !== shown, SETTLE_MAX_MS, 30);
+            redrawn = await waitUntil(
+                () => windowKey(root) !== shown,
+                SETTLE_MAX_MS,
+                30,
+            );
         }
         if (redrawn) {
             if (more) await waitForQuiet(root, SETTLE_MAX_MS, SCROLL_QUIET_MS);
@@ -466,8 +683,10 @@ const readAllScrolled = async (root, report, expected = null) => {
 const pageState = (root, allRoots) => {
     const control = findPageControl(root, allRoots);
     // A one-page table keeps its paging bar in the page, hidden.
-    if (!control || control.classList.contains("hidden") || !isVisible(control)) return null;
-    const labelText = control.querySelector(PAGE_LABEL)?.textContent ?? control.textContent;
+    if (!control || control.classList.contains("hidden") || !isVisible(control))
+        return null;
+    const labelText =
+        control.querySelector(PAGE_LABEL)?.textContent ?? control.textContent;
     return {
         control,
         labelText: labelText.trim(),
@@ -497,12 +716,22 @@ const turnPage = async (root, allRoots, button) => {
 
 const csvField = (value) => {
     const text = String(value ?? "");
-    return /[",\r\n]/.test(text) || /^\s|\s$/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+    return /[",\r\n]/.test(text) || /^\s|\s$/.test(text)
+        ? `"${text.replace(/"/g, '""')}"`
+        : text;
 };
 
 const toCsv = (rows) => {
     const width = Math.max(0, ...rows.map((row) => row.length));
-    return rows.map((row) => Array.from({ length: width }, (_, i) => csvField(row[i])).join(",")).join("\r\n") + "\r\n";
+    return (
+        rows
+            .map((row) =>
+                Array.from({ length: width }, (_, i) => csvField(row[i])).join(
+                    ",",
+                ),
+            )
+            .join("\r\n") + "\r\n"
+    );
 };
 
 // Looker's optional row numbers ("1.", "2.") are cells with no header. Name that column "#".
@@ -510,7 +739,11 @@ const alignHeader = (header, body) => {
     if (!header.length || !body.length) return header;
     const last = header[header.length - 1];
     const extra = body[0].length - last.length;
-    const numbered = extra === 1 && body.every((row) => row.length === last.length + 1 && /^\d+\.?$/.test(row[0]));
+    const numbered =
+        extra === 1 &&
+        body.every(
+            (row) => row.length === last.length + 1 && /^\d+\.?$/.test(row[0]),
+        );
     return numbered ? [...header.slice(0, -1), ["#", ...last]] : header;
 };
 
@@ -521,7 +754,10 @@ const safeFileName = (text) =>
         .replace(/^[\s.-]+|[\s.-]+$/g, "")
         .slice(0, 120) || "looker-studio";
 
-const reportName = () => document.title.replace(/\s*[-–]\s*(Looker|Data) Studio\s*$/i, "").replace(/\s*›\s*/g, " - ");
+const reportName = () =>
+    document.title
+        .replace(/\s*[-–]\s*(Looker|Data) Studio\s*$/i, "")
+        .replace(/\s*›\s*/g, " - ");
 
 // Excel opens UTF-8 CSVs correctly only with a byte-order mark.
 const download = (fileName, text, type = "text/csv;charset=utf-8") => {
@@ -554,9 +790,17 @@ const setStatus = (id, tone, text) => {
 
 const describeTable = (entry) => {
     const header = entry.kind === "looker" ? readHeader(entry.el) : [];
-    const columns = header.length ? header[header.length - 1] : entry.kind === "looker" ? (readWindow(entry.el)[0] ?? []) : [];
-    const page = entry.kind === "looker" ? pageState(entry.el, entry.allRoots) : null;
-    const rendered = entry.kind === "looker" ? readWindow(entry.el).length : readHtmlTable(entry.el).length;
+    const columns = header.length
+        ? header[header.length - 1]
+        : entry.kind === "looker"
+          ? (readWindow(entry.el)[0] ?? [])
+          : [];
+    const page =
+        entry.kind === "looker" ? pageState(entry.el, entry.allRoots) : null;
+    const rendered =
+        entry.kind === "looker"
+            ? readWindow(entry.el).length
+            : readHtmlTable(entry.el).length;
     return { ...entry, columns, page: page?.label ?? null, rendered };
 };
 
@@ -581,11 +825,24 @@ const collectDocuments = () => {
         if (depth >= MAX_FRAME_DEPTH) return;
         for (const frame of doc.querySelectorAll("iframe, frame")) {
             const box = frame.getBoundingClientRect();
-            if (box.width < MIN_FRAME_SIZE.width || box.height < MIN_FRAME_SIZE.height || !isVisible(frame)) continue;
+            if (
+                box.width < MIN_FRAME_SIZE.width ||
+                box.height < MIN_FRAME_SIZE.height ||
+                !isVisible(frame)
+            )
+                continue;
             const inner = frameDocument(frame);
-            const at = { top: offset.top + box.top, left: offset.left + box.left };
+            const at = {
+                top: offset.top + box.top,
+                left: offset.left + box.left,
+            };
             if (inner) visit(inner, at, depth + 1);
-            else blocked.push({ frame, src: frame.src || frame.getAttribute("src") || "", at });
+            else
+                blocked.push({
+                    frame,
+                    src: frame.src || frame.getAttribute("src") || "",
+                    at,
+                });
         }
     };
     visit(document, { top: scrollY, left: scrollX }, 0);
@@ -610,21 +867,49 @@ const scanPage = () => {
         const allRoots = [...lookerRoots, ...htmlTables];
         const position = (el) => {
             const box = (shownPart(el) ?? el).getBoundingClientRect();
-            return [Math.round(offset.top + box.top), Math.round(offset.left + box.left)];
+            return [
+                Math.round(offset.top + box.top),
+                Math.round(offset.left + box.left),
+            ];
         };
         entries.push(
-            ...lookerRoots.map((el) => ({ el, kind: "looker", allRoots: lookerRoots, at: position(el), framed: doc !== document })),
-            ...htmlTables.map((el) => ({ el, kind: "html", allRoots, at: position(el), framed: doc !== document })),
+            ...lookerRoots.map((el) => ({
+                el,
+                kind: "looker",
+                allRoots: lookerRoots,
+                at: position(el),
+                framed: doc !== document,
+            })),
+            ...htmlTables.map((el) => ({
+                el,
+                kind: "html",
+                allRoots,
+                at: position(el),
+                framed: doc !== document,
+            })),
         );
         charts += countCharts(doc, allRoots);
     }
     const tables = entries
         .sort((a, b) => a.at[0] - b.at[0] || a.at[1] - b.at[1])
-        .map((entry, index) => describeTable({ ...entry, id: idFor(entry.el), number: index + 1 }));
+        .map((entry, index) =>
+            describeTable({ ...entry, id: idFor(entry.el), number: index + 1 }),
+        );
     const embeds = blocked
         .sort((a, b) => a.at.top - b.at.top || a.at.left - b.at.left)
-        .map(({ frame, src }) => ({ frame, src, host: hostOf(src), openable: /^https?:\/\//i.test(src) }));
-    return { tables, charts, embeds, documents: readable.map((r) => r.doc), title: reportName() };
+        .map(({ frame, src }) => ({
+            frame,
+            src,
+            host: hostOf(src),
+            openable: /^https?:\/\//i.test(src),
+        }));
+    return {
+        tables,
+        charts,
+        embeds,
+        documents: readable.map((r) => r.doc),
+        title: reportName(),
+    };
 };
 
 const signatureOf = (scan) =>
@@ -639,11 +924,18 @@ const signatureOf = (scan) =>
 const readHtmlTable = (el) => {
     if (el.tagName === "TABLE") {
         return [...el.rows].map((row) =>
-            [...row.cells].flatMap((cell) => [visibleText(cell), ...Array(Math.max(0, cell.colSpan - 1)).fill("")]),
+            [...row.cells].flatMap((cell) => [
+                visibleText(cell),
+                ...Array(Math.max(0, cell.colSpan - 1)).fill(""),
+            ]),
         );
     }
     return [...el.querySelectorAll("[role='row']")].map((row) =>
-        [...row.querySelectorAll("[role='columnheader'], [role='rowheader'], [role='gridcell'], [role='cell']")].map(visibleText),
+        [
+            ...row.querySelectorAll(
+                "[role='columnheader'], [role='rowheader'], [role='gridcell'], [role='cell']",
+            ),
+        ].map(visibleText),
     );
 };
 
@@ -662,7 +954,14 @@ const collectLookerTable = async (table, allPages) => {
 
     if (paged && state.label && state.label.from > 1 && state.back) {
         setStatus(id, "accent", "Going back to the first page…");
-        for (let guard = 0; guard < MAX_PAGES && state?.label && state.label.from > 1 && !isDisabled(state.back); guard += 1) {
+        for (
+            let guard = 0;
+            guard < MAX_PAGES &&
+            state?.label &&
+            state.label.from > 1 &&
+            !isDisabled(state.back);
+            guard += 1
+        ) {
             if (!(await turnPage(root, allRoots, state.back))) break;
             state = pageState(root, allRoots);
         }
@@ -673,52 +972,124 @@ const collectLookerTable = async (table, allPages) => {
         pages += 1;
         const label = state?.label;
         pageSize ??= label ? label.to - label.from + 1 : null;
-        const where = paged && label ? `page ${pages}${label.total && pageSize ? ` of ${Math.ceil(label.total / pageSize)}` : ""}` : "the table";
-        const expected = label && !/\+/.test(state.labelText) ? label.to - label.from + 1 : null;
-        const result = await readAllScrolled(root, (count) => setStatus(id, "accent", `Reading ${where}… ${formatCount(body.length + count)} rows`), expected);
-        if (expected !== null && result.rows.length !== expected) warnings.push(`page ${pages} gave ${formatCount(result.rows.length)} of its ${formatCount(expected)} rows`);
+        const where =
+            paged && label
+                ? `page ${pages}${label.total && pageSize ? ` of ${Math.ceil(label.total / pageSize)}` : ""}`
+                : "the table";
+        const expected =
+            label && !/\+/.test(state.labelText)
+                ? label.to - label.from + 1
+                : null;
+        const result = await readAllScrolled(
+            root,
+            (count) =>
+                setStatus(
+                    id,
+                    "accent",
+                    `Reading ${where}… ${formatCount(body.length + count)} rows`,
+                ),
+            expected,
+        );
+        if (expected !== null && result.rows.length !== expected)
+            warnings.push(
+                `page ${pages} gave ${formatCount(result.rows.length)} of its ${formatCount(expected)} rows`,
+            );
         body.push(...result.rows);
         gaps += result.gaps;
         if (!paged || pages >= MAX_PAGES || body.length >= MAX_ROWS) break;
         state = pageState(root, allRoots);
         if (!state || isDisabled(state.next) || isLastPage(state)) break;
-        setStatus(id, "accent", `Opening page ${pages + 1}… ${formatCount(body.length)} rows so far`);
+        setStatus(
+            id,
+            "accent",
+            `Opening page ${pages + 1}… ${formatCount(body.length)} rows so far`,
+        );
         if (!(await turnPage(root, allRoots, state.next))) {
-            warnings.push(`stopped at page ${pages + 1}: the table didn't change after clicking next`);
+            warnings.push(
+                `stopped at page ${pages + 1}: the table didn't change after clicking next`,
+            );
             break;
         }
         state = pageState(root, allRoots);
     }
 
     const total = paged ? state?.label?.total : null;
-    if (gaps) warnings.push("some rows may be missing where the table scrolled faster than it drew");
-    if (body.length >= MAX_ROWS) warnings.push(`stopped at ${formatCount(MAX_ROWS)} rows`);
-    if (total != null && body.length !== total) warnings.push(`the table says ${formatCount(total)} rows, ${formatCount(body.length)} were read`);
-    return { rows: [...alignHeader(header, body), ...body], bodyCount: body.length, pages, paged, warnings };
+    if (gaps)
+        warnings.push(
+            "some rows may be missing where the table scrolled faster than it drew",
+        );
+    if (body.length >= MAX_ROWS)
+        warnings.push(`stopped at ${formatCount(MAX_ROWS)} rows`);
+    if (total != null && body.length !== total)
+        warnings.push(
+            `the table says ${formatCount(total)} rows, ${formatCount(body.length)} were read`,
+        );
+    return {
+        rows: [...alignHeader(header, body), ...body],
+        bodyCount: body.length,
+        pages,
+        paged,
+        warnings,
+    };
 };
 
 const exportTable = async (table, scan, { allPages = true } = {}) => {
     const { id, number } = table;
     setStatus(id, "accent", "Reading…");
     try {
-        if (!table.el.isConnected) throw new Error("This table is no longer on the page. Press ↻ and try again.");
+        if (!table.el.isConnected)
+            throw new Error(
+                "This table is no longer on the page. Press ↻ and try again.",
+            );
         const result =
             table.kind === "looker"
                 ? await collectLookerTable(table, allPages)
-                : { rows: readHtmlTable(table.el), bodyCount: Math.max(0, readHtmlTable(table.el).length - 1), pages: 1, paged: false, warnings: [] };
+                : {
+                      rows: readHtmlTable(table.el),
+                      bodyCount: Math.max(
+                          0,
+                          readHtmlTable(table.el).length - 1,
+                      ),
+                      pages: 1,
+                      paged: false,
+                      warnings: [],
+                  };
         if (result.bodyCount === 0) {
-            setStatus(id, "down", "No rows to save. The table is empty right now.");
+            setStatus(
+                id,
+                "down",
+                "No rows to save. The table is empty right now.",
+            );
             return false;
         }
-        const label = !allPages && table.kind === "looker" ? pageState(table.el, table.allRoots)?.label : null;
+        const label =
+            !allPages && table.kind === "looker"
+                ? pageState(table.el, table.allRoots)?.label
+                : null;
         const part = label ? ` - rows ${label.from}-${label.to}` : "";
-        download(`${safeFileName(`${scan.title} - table ${number}${part}`)}.csv`, toCsv(result.rows));
-        const pagesNote = result.paged ? ` from ${result.pages} page${result.pages === 1 ? "" : "s"}` : "";
-        const lastPage = result.paged && result.pages > 1 ? " The table is left on its last page." : "";
+        download(
+            `${safeFileName(`${scan.title} - table ${number}${part}`)}.csv`,
+            toCsv(result.rows),
+        );
+        const pagesNote = result.paged
+            ? ` from ${result.pages} page${result.pages === 1 ? "" : "s"}`
+            : "";
+        const lastPage =
+            result.paged && result.pages > 1
+                ? " The table is left on its last page."
+                : "";
         if (result.warnings.length) {
-            setStatus(id, "down", `Saved ${rowsText(result.bodyCount)}${pagesNote}, but ${result.warnings.join("; ")}.${lastPage}`);
+            setStatus(
+                id,
+                "down",
+                `Saved ${rowsText(result.bodyCount)}${pagesNote}, but ${result.warnings.join("; ")}.${lastPage}`,
+            );
         } else {
-            setStatus(id, "up", `Saved ${rowsText(result.bodyCount)}${pagesNote}.${lastPage}`);
+            setStatus(
+                id,
+                "up",
+                `Saved ${rowsText(result.bodyCount)}${pagesNote}.${lastPage}`,
+            );
         }
         return true;
     } catch (error) {
@@ -753,38 +1124,65 @@ const saveOutline = () => {
         if (depth > 30) return;
         lines.push(`${"  ".repeat(depth)}${describe(el)}`);
         const children = [...el.children];
-        const shown = children.length > 4 ? [...children.slice(0, 3), children[children.length - 1]] : children;
+        const shown =
+            children.length > 4
+                ? [...children.slice(0, 3), children[children.length - 1]]
+                : children;
         shown.forEach((child, i) => {
-            if (children.length > 4 && i === 3) lines.push(`${"  ".repeat(depth + 1)}... ${children.length - 4} more`);
+            if (children.length > 4 && i === 3)
+                lines.push(
+                    `${"  ".repeat(depth + 1)}... ${children.length - 4} more`,
+                );
             walk(child, depth + 1);
         });
     };
     const docs = collectDocuments().readable.map((entry) => entry.doc);
     const all = docs.flatMap((doc) =>
-        [...doc.querySelectorAll("div.lego-component, [role='group'][aria-label]")].filter(
-            (el, _, list) => !list.some((other) => other !== el && other.contains(el)),
+        [
+            ...doc.querySelectorAll(
+                "div.lego-component, [role='group'][aria-label]",
+            ),
+        ].filter(
+            (el, _, list) =>
+                !list.some((other) => other !== el && other.contains(el)),
         ),
     );
-    const tableLike = all.filter((el) => /table/i.test(el.className) || el.querySelector("[class*='table' i]"));
-    const components = tableLike.length ? tableLike : all.length ? all : docs.map((doc) => doc.body);
+    const tableLike = all.filter(
+        (el) =>
+            /table/i.test(el.className) ||
+            el.querySelector("[class*='table' i]"),
+    );
+    const components = tableLike.length
+        ? tableLike
+        : all.length
+          ? all
+          : docs.map((doc) => doc.body);
     components.forEach((component, i) => {
         lines.push(`# component ${i + 1}`);
         walk(component, 0);
     });
-    download(`${safeFileName(`${reportName()} - outline`)}.txt`, `${location.hostname}\n${lines.join("\n")}\n`, "text/plain;charset=utf-8");
+    download(
+        `${safeFileName(`${reportName()} - outline`)}.txt`,
+        `${location.hostname}\n${lines.join("\n")}\n`,
+        "text/plain;charset=utf-8",
+    );
 };
 
 const flash = (table) => {
     const el = shownPart(table) ?? table;
     el.scrollIntoView({ behavior: "smooth", block: "center" });
     const { outline, outlineOffset } = el.style;
-    Object.assign(el.style, { outline: "3px solid #7c5cfc", outlineOffset: "2px" });
+    Object.assign(el.style, {
+        outline: "3px solid #7c5cfc",
+        outlineOffset: "2px",
+    });
     setTimeout(() => Object.assign(el.style, { outline, outlineOffset }), 1600);
 };
 
 const tableSummary = (table) => {
     const columns = table.columns.filter(Boolean);
-    const preview = columns.slice(0, 4).join(", ") + (columns.length > 4 ? "…" : "");
+    const preview =
+        columns.slice(0, 4).join(", ") + (columns.length > 4 ? "…" : "");
     const count = `${table.columns.length} column${table.columns.length === 1 ? "" : "s"}`;
     const rows = table.page
         ? `${formatCount(table.page.total)} rows over pages`
@@ -804,7 +1202,10 @@ const tableRow = (h, table, scan) => {
                 class: "bmw-link",
                 disabled: busy,
                 title: "Save only the page the table is showing now",
-                onclick: () => runExclusive(() => exportTable(table, scan, { allPages: false })),
+                onclick: () =>
+                    runExclusive(() =>
+                        exportTable(table, scan, { allPages: false }),
+                    ),
             },
             "this page only",
         );
@@ -818,16 +1219,30 @@ const tableRow = (h, table, scan) => {
                 "span",
                 { class: "bmw-row-main" },
                 h("strong", {}, `Table ${table.number}`),
-                h("span", { class: "bmw-sub", title: table.columns.join(", ") }, tableSummary(table)),
+                h(
+                    "span",
+                    { class: "bmw-sub", title: table.columns.join(", ") },
+                    tableSummary(table),
+                ),
             ),
-            h("button", { class: "bmw-small", title: "Scroll the report to this table", onclick: () => flash(table.el) }, "Show"),
+            h(
+                "button",
+                {
+                    class: "bmw-small",
+                    title: "Scroll the report to this table",
+                    onclick: () => flash(table.el),
+                },
+                "Show",
+            ),
             h(
                 "button",
                 {
                     class: "bmw-small",
                     "data-tone": "accent",
                     disabled: busy,
-                    title: table.page ? "Save every page of this table as a CSV" : "Save this table as a CSV",
+                    title: table.page
+                        ? "Save every page of this table as a CSV"
+                        : "Save this table as a CSV",
                     onclick: () => runExclusive(() => exportTable(table, scan)),
                 },
                 "CSV",
@@ -837,7 +1252,19 @@ const tableRow = (h, table, scan) => {
             h(
                 "p",
                 { class: "bmw-hint", style: "padding: 0 8px" },
-                status && h("span", { class: status.tone === "up" ? "bmw-up" : status.tone === "down" ? "bmw-down" : "" }, status.text),
+                status &&
+                    h(
+                        "span",
+                        {
+                            class:
+                                status.tone === "up"
+                                    ? "bmw-up"
+                                    : status.tone === "down"
+                                      ? "bmw-down"
+                                      : "",
+                        },
+                        status.text,
+                    ),
                 status && pagedExtra && " ",
                 pagedExtra,
             ),
@@ -850,7 +1277,11 @@ const embedList = (h, scan) =>
     h(
         "section",
         {},
-        h("p", { class: "bmw-section-title" }, `${plural(scan.embeds.length, "embedded frame")} it can't read`),
+        h(
+            "p",
+            { class: "bmw-section-title" },
+            `${plural(scan.embeds.length, "embedded frame")} it can't read`,
+        ),
         h(
             "ul",
             { class: "bmw-list" },
@@ -862,13 +1293,35 @@ const embedList = (h, scan) =>
                         "span",
                         { class: "bmw-row-main" },
                         h("strong", {}, `From ${embed.host}`),
-                        h("span", { class: "bmw-sub", title: embed.src }, "Open it on its own, then click the bookmark there."),
+                        h(
+                            "span",
+                            { class: "bmw-sub", title: embed.src },
+                            "Open it on its own, then click the bookmark there.",
+                        ),
                     ),
-                    h("button", { class: "bmw-small", title: "Scroll the report to this frame", onclick: () => flash(embed.frame) }, "Show"),
+                    h(
+                        "button",
+                        {
+                            class: "bmw-small",
+                            title: "Scroll the report to this frame",
+                            onclick: () => flash(embed.frame),
+                        },
+                        "Show",
+                    ),
                     embed.openable &&
                         h(
                             "button",
-                            { class: "bmw-small", "data-tone": "accent", title: embed.src, onclick: () => window.open(embed.src, "_blank", "noopener") },
+                            {
+                                class: "bmw-small",
+                                "data-tone": "accent",
+                                title: embed.src,
+                                onclick: () =>
+                                    window.open(
+                                        embed.src,
+                                        "_blank",
+                                        "noopener",
+                                    ),
+                            },
                             "Open",
                         ),
                 ),
@@ -879,7 +1332,9 @@ const embedList = (h, scan) =>
 const render = (scan, { h }) => {
     const chartNote = plural(scan.charts, "chart");
     if (!scan.tables.length && scan.embeds.length) {
-        const hosts = [...new Set(scan.embeds.map((embed) => embed.host))].join(", ");
+        const hosts = [...new Set(scan.embeds.map((embed) => embed.host))].join(
+            ", ",
+        );
         return [
             h(
                 "section",
@@ -906,8 +1361,16 @@ const render = (scan, { h }) => {
                   h(
                       "span",
                       { class: "bmw-row-main", style: "white-space: normal" },
-                      h("strong", {}, "Only charts are present, no tables were found."),
-                      h("span", { class: "bmw-sub" }, `${chartNote} on this page. Charts aren't exported yet.`),
+                      h(
+                          "strong",
+                          {},
+                          "Only charts are present, no tables were found.",
+                      ),
+                      h(
+                          "span",
+                          { class: "bmw-sub" },
+                          `${chartNote} on this page. Charts aren't exported yet.`,
+                      ),
                   ),
               )
             : h(
@@ -916,8 +1379,16 @@ const render = (scan, { h }) => {
                   h(
                       "span",
                       { class: "bmw-row-main", style: "white-space: normal" },
-                      h("strong", {}, "No tables or charts were found on this page."),
-                      h("span", { class: "bmw-sub" }, "If the report is still loading, this updates by itself once it's done."),
+                      h(
+                          "strong",
+                          {},
+                          "No tables or charts were found on this page.",
+                      ),
+                      h(
+                          "span",
+                          { class: "bmw-sub" },
+                          "If the report is still loading, this updates by itself once it's done.",
+                      ),
                   ),
               );
     }
@@ -925,10 +1396,23 @@ const render = (scan, { h }) => {
         h(
             "section",
             {},
-            h("p", { class: "bmw-section-title" }, `${scan.tables.length} table${scan.tables.length === 1 ? "" : "s"} on this page`),
-            h("ul", { class: "bmw-list" }, scan.tables.map((table) => tableRow(h, table, scan))),
+            h(
+                "p",
+                { class: "bmw-section-title" },
+                `${scan.tables.length} table${scan.tables.length === 1 ? "" : "s"} on this page`,
+            ),
+            h(
+                "ul",
+                { class: "bmw-list" },
+                scan.tables.map((table) => tableRow(h, table, scan)),
+            ),
         ),
-        scan.charts > 0 && h("p", { class: "bmw-hint" }, `${chartNote} skipped. Only tables are exported for now.`),
+        scan.charts > 0 &&
+            h(
+                "p",
+                { class: "bmw-hint" },
+                `${chartNote} skipped. Only tables are exported for now.`,
+            ),
         scan.embeds.length > 0 && embedList(h, scan),
     ];
 };
@@ -947,13 +1431,22 @@ const footer = ({ h }) =>
                 onclick: () =>
                     runExclusive(async () => {
                         const scan = lastScan ?? scanPage();
-                        for (const table of scan.tables) await exportTable(table, scan);
+                        for (const table of scan.tables)
+                            await exportTable(table, scan);
                     }),
             },
             "Save all tables",
         ),
         h("span", { class: "bmw-spacer" }),
-        h("button", { class: "bmw-link", title: "Save the page's element structure (no data) to report a missed table", onclick: saveOutline }, "Missed a table?"),
+        h(
+            "button",
+            {
+                class: "bmw-link",
+                title: "Save the page's element structure (no data) to report a missed table",
+                onclick: saveOutline,
+            },
+            "Missed a table?",
+        ),
     );
 
 // Re-scan when the report changes, but only redraw when what the widget shows would change.
@@ -982,7 +1475,11 @@ const subscribe = (onChange) => {
         for (const { doc } of collectDocuments().readable) {
             if (watched.has(doc)) continue;
             watched.add(doc);
-            observer.observe(doc.body, { childList: true, subtree: true, characterData: true });
+            observer.observe(doc.body, {
+                childList: true,
+                subtree: true,
+                characterData: true,
+            });
         }
     };
     watchDocuments();
@@ -1016,4 +1513,9 @@ createWidget({
     footer,
     subscribe,
     switchable: true,
-}).catch((error) => console.error("[bookmarklet-widget:looker-studio-tables] failed to start", error));
+}).catch((error) =>
+    console.error(
+        "[bookmarklet-widget:looker-studio-tables] failed to start",
+        error,
+    ),
+);

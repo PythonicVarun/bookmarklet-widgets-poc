@@ -6,10 +6,27 @@ import { createWidget } from "./widget-shell.js";
 import { openCameraSource } from "./loop-cam/camera.js";
 import { announceDeviceChange, installLoopDevice } from "./loop-cam/devices.js";
 import { micIsOn, muteMic, watchMic } from "./loop-cam/mic.js";
-import { createCardSource, DEFAULT_CARD, PRESETS, THEMES, TIMER_MINUTES, themeById } from "./loop-cam/card.js";
-import { createClipSource, createPlayer, prepareClip } from "./loop-cam/player.js";
+import {
+    createCardSource,
+    DEFAULT_CARD,
+    PRESETS,
+    THEMES,
+    TIMER_MINUTES,
+    themeById,
+} from "./loop-cam/card.js";
+import {
+    createClipSource,
+    createPlayer,
+    prepareClip,
+} from "./loop-cam/player.js";
 import { recordClip } from "./loop-cam/recorder.js";
-import { deleteClip, listClips, loadClip, renameClip, saveClip } from "./loop-cam/store.js";
+import {
+    deleteClip,
+    listClips,
+    loadClip,
+    renameClip,
+    saveClip,
+} from "./loop-cam/store.js";
 
 // The camera patch and the clips live on window, so closing the widget (or clicking the
 // bookmarklet again) doesn't pull the loop out from under a call that's using it.
@@ -30,7 +47,13 @@ const TEXT_CARD_ENABLED = false;
 const LENGTH_CHOICES = [15, 30, 60];
 const COUNTDOWN_SECONDS = 3;
 const DELETE_CONFIRM_MS = 4000;
-const RECORD_CONSTRAINTS = { video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } };
+const RECORD_CONSTRAINTS = {
+    video: {
+        width: { ideal: 1280 },
+        height: { ideal: 720 },
+        frameRate: { ideal: 30 },
+    },
+};
 const BUSY_PHASES = ["loading", "countdown", "recording", "processing"];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -40,7 +63,10 @@ const loadSetting = (key, fallback) => {
     try {
         return JSON.parse(localStorage.getItem(key)) ?? fallback;
     } catch (error) {
-        console.warn(`[loop-cam] ${key} is unreadable, using the default`, error);
+        console.warn(
+            `[loop-cam] ${key} is unreadable, using the default`,
+            error,
+        );
         return fallback;
     }
 };
@@ -49,7 +75,9 @@ const loadCard = () => ({ ...DEFAULT_CARD, ...loadSetting(CARD_KEY, {}) });
 
 const loadSavedTexts = () => {
     const saved = loadSetting(SAVED_TEXTS_KEY, []);
-    return Array.isArray(saved) ? saved.filter((entry) => typeof entry === "string") : [];
+    return Array.isArray(saved)
+        ? saved.filter((entry) => typeof entry === "string")
+        : [];
 };
 
 const createLoopCam = () => {
@@ -79,11 +107,15 @@ const createLoopCam = () => {
     };
     const player = createPlayer({ onUseChange: () => update({}) });
     player.setCrossfade(state.crossfade);
-    const { getRealCamera, lastRealVideo } = installLoopDevice(() => (player.settings ? player : null));
+    const { getRealCamera, lastRealVideo } = installLoopDevice(() =>
+        player.settings ? player : null,
+    );
     // The open real camera while live is showing; closed (light off) whenever something else is.
     let liveSource = null;
     // drawCardThumb is defined further down; it's only called once the countdown ticks.
-    const cardSource = createCardSource(state.card, { onTick: () => drawCardThumb() });
+    const cardSource = createCardSource(state.card, {
+        onTick: () => drawCardThumb(),
+    });
 
     // Runs an action and shows its error in the widget instead of losing it.
     const guard = async (label, action) => {
@@ -125,7 +157,10 @@ const createLoopCam = () => {
             if (state.activeId === LIVE_ID || state.switchingTo) return;
             update({ switchingTo: LIVE_ID, error: null });
             try {
-                const source = await openCameraSource(getRealCamera, lastRealVideo() ?? RECORD_CONSTRAINTS.video);
+                const source = await openCameraSource(
+                    getRealCamera,
+                    lastRealVideo() ?? RECORD_CONSTRAINTS.video,
+                );
                 // Something else was picked while the camera was opening: that choice wins.
                 if (state.switchingTo !== LIVE_ID) {
                     source.stop();
@@ -155,15 +190,25 @@ const createLoopCam = () => {
     // Keeps the card's current text as a chip. Blank text and repeats are ignored.
     const saveText = () => {
         const title = state.card.title.trim();
-        if (!title || PRESETS.includes(title) || state.savedTexts.includes(title)) return;
+        if (
+            !title ||
+            PRESETS.includes(title) ||
+            state.savedTexts.includes(title)
+        )
+            return;
         storeSavedTexts([...state.savedTexts, title].slice(-MAX_SAVED_TEXTS));
     };
 
-    const forgetText = (title) => storeSavedTexts(state.savedTexts.filter((entry) => entry !== title));
+    const forgetText = (title) =>
+        storeSavedTexts(state.savedTexts.filter((entry) => entry !== title));
 
     // Starts (or restarts) the card's countdown, or clears it with 0.
     const setTimer = (minutes) =>
-        editCard({ timer: minutes ? { minutes, until: Date.now() + minutes * 60_000 } : null });
+        editCard({
+            timer: minutes
+                ? { minutes, until: Date.now() + minutes * 60_000 }
+                : null,
+        });
 
     const activate = (id) =>
         guard("Could not load the clip", async () => {
@@ -195,7 +240,11 @@ const createLoopCam = () => {
                 durationMs: seconds * 1000,
                 // Per second, not per frame, or the widget redraws 30 times a second.
                 onProgress: (progress) => {
-                    if (Math.floor(progress * seconds) !== Math.floor(state.progress * seconds)) update({ progress });
+                    if (
+                        Math.floor(progress * seconds) !==
+                        Math.floor(state.progress * seconds)
+                    )
+                        update({ progress });
                 },
             });
         } finally {
@@ -227,7 +276,11 @@ const createLoopCam = () => {
             update({ renaming: null });
             if (!trimmed) return;
             await renameClip(id, trimmed);
-            update({ clips: state.clips.map((clip) => (clip.id === id ? { ...clip, name: trimmed } : clip)) });
+            update({
+                clips: state.clips.map((clip) =>
+                    clip.id === id ? { ...clip, name: trimmed } : clip,
+                ),
+            });
         });
 
     // First click arms it, second click within a few seconds deletes. Deleting can't be undone.
@@ -237,7 +290,10 @@ const createLoopCam = () => {
             clearTimeout(disarmTimer);
             if (state.confirmDelete !== id) {
                 update({ confirmDelete: id });
-                disarmTimer = setTimeout(() => update({ confirmDelete: null }), DELETE_CONFIRM_MS);
+                disarmTimer = setTimeout(
+                    () => update({ confirmDelete: null }),
+                    DELETE_CONFIRM_MS,
+                );
                 return;
             }
             update({ confirmDelete: null });
@@ -264,7 +320,9 @@ const createLoopCam = () => {
                     await goLive();
                     return;
                 }
-                const start = clips.find((clip) => clip.id === saved) ?? clips[clips.length - 1];
+                const start =
+                    clips.find((clip) => clip.id === saved) ??
+                    clips[clips.length - 1];
                 if (start) await activate(start.id);
             } finally {
                 update({ phase: "idle" });
@@ -313,28 +371,58 @@ const formatBytes = (bytes) => {
     return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${BYTE_UNITS[unit]}`;
 };
 
-const totalBytes = (clips) => clips.reduce((total, clip) => total + (clip.bytes ?? 0), 0);
+const totalBytes = (clips) =>
+    clips.reduce((total, clip) => total + (clip.bytes ?? 0), 0);
 
-const TIPS = "Sit the way you do in a call: eyes on the screen, blink, small nods. No talking.";
-const MIRROR_NOTE = "Text looks reversed in your own Meet preview because Meet mirrors your self-view. Everyone else sees it the right way round.";
+const TIPS =
+    "Sit the way you do in a call: eyes on the screen, blink, small nods. No talking.";
+const MIRROR_NOTE =
+    "Text looks reversed in your own Meet preview because Meet mirrors your self-view. Everyone else sees it the right way round.";
 const HOW_TO_USE = TEXT_CARD_ENABLED
     ? "In Meet, open ⌄ next to the camera button and pick “Loop camera” once. Then switch here between live, a clip or the card, even mid-call."
     : "In Meet, open ⌄ next to the camera button and pick “Loop camera” once. Then switch here between live and a clip, even mid-call.";
 
 // What's happening right now: a hint when idle, a badge and progress bar while recording.
 const statusArea = (h, state) => {
-    if (state.phase === "countdown") return h("span", { class: "bmw-badge", "data-tone": "accent" }, `Starting in ${state.countdown}…`);
-    if (state.phase === "processing") return h("span", { class: "bmw-badge", "data-tone": "accent" }, "Matching frames…");
+    if (state.phase === "countdown")
+        return h(
+            "span",
+            { class: "bmw-badge", "data-tone": "accent" },
+            `Starting in ${state.countdown}…`,
+        );
+    if (state.phase === "processing")
+        return h(
+            "span",
+            { class: "bmw-badge", "data-tone": "accent" },
+            "Matching frames…",
+        );
     if (state.phase === "recording") {
         const bar = h("span");
         bar.style.width = `${Math.round(state.progress * 100)}%`;
         return [
-            h("span", { class: "bmw-badge", "data-tone": "down" }, `● Recording, ${Math.ceil(state.seconds * (1 - state.progress))} s left`),
-            h("div", { class: "bmw-progress", role: "progressbar", "aria-valuenow": Math.round(state.progress * 100) }, bar),
+            h(
+                "span",
+                { class: "bmw-badge", "data-tone": "down" },
+                `● Recording, ${Math.ceil(state.seconds * (1 - state.progress))} s left`,
+            ),
+            h(
+                "div",
+                {
+                    class: "bmw-progress",
+                    role: "progressbar",
+                    "aria-valuenow": Math.round(state.progress * 100),
+                },
+                bar,
+            ),
         ];
     }
-    if (state.phase === "loading") return h("p", { class: "bmw-hint" }, "Loading your clips…");
-    return h("p", { class: "bmw-hint" }, state.clips.length ? HOW_TO_USE : TIPS);
+    if (state.phase === "loading")
+        return h("p", { class: "bmw-hint" }, "Loading your clips…");
+    return h(
+        "p",
+        { class: "bmw-hint" },
+        state.clips.length ? HOW_TO_USE : TIPS,
+    );
 };
 
 // Buttons, not a <select>: the body redraws on every change and would close an open list.
@@ -345,7 +433,11 @@ const lengthPicker = (h, state, busy) =>
         LENGTH_CHOICES.map((seconds) =>
             h(
                 "button",
-                { "aria-pressed": String(state.seconds === seconds), disabled: busy, onclick: () => loopCam.update({ seconds }) },
+                {
+                    "aria-pressed": String(state.seconds === seconds),
+                    disabled: busy,
+                    onclick: () => loopCam.update({ seconds }),
+                },
                 formatSeconds(seconds),
             ),
         ),
@@ -373,7 +465,15 @@ const recordCard = (h, state, busy) =>
             { class: "bmw-form" },
             lengthPicker(h, state, busy),
             h("span", { class: "bmw-spacer" }),
-            h("button", { class: "bmw-button", disabled: busy, onclick: () => loopCam.record() }, "● Record"),
+            h(
+                "button",
+                {
+                    class: "bmw-button",
+                    disabled: busy,
+                    onclick: () => loopCam.record(),
+                },
+                "● Record",
+            ),
         ),
         statusArea(h, state),
         state.error && h("p", { class: "bmw-hint bmw-down" }, state.error),
@@ -389,7 +489,8 @@ const renameRow = (h, clip, state) => {
             state.renaming.draft = event.target.value;
         },
         onkeydown: (event) => {
-            if (event.key === "Enter") loopCam.rename(clip.id, state.renaming.draft);
+            if (event.key === "Enter")
+                loopCam.rename(clip.id, state.renaming.draft);
             if (event.key === "Escape") loopCam.update({ renaming: null });
         },
     });
@@ -402,13 +503,28 @@ const renameRow = (h, clip, state) => {
         "li",
         { class: "bmw-form" },
         input,
-        h("button", { class: "bmw-button", onclick: () => loopCam.rename(clip.id, state.renaming.draft) }, "Save"),
-        h("button", { class: "bmw-small", onclick: () => loopCam.update({ renaming: null }) }, "Cancel"),
+        h(
+            "button",
+            {
+                class: "bmw-button",
+                onclick: () => loopCam.rename(clip.id, state.renaming.draft),
+            },
+            "Save",
+        ),
+        h(
+            "button",
+            {
+                class: "bmw-small",
+                onclick: () => loopCam.update({ renaming: null }),
+            },
+            "Cancel",
+        ),
     );
 };
 
 const clipTag = (clip, state) => {
-    if (clip.id === state.switchingTo) return { text: "loading…", tone: "accent" };
+    if (clip.id === state.switchingTo)
+        return { text: "loading…", tone: "accent" };
     if (clip.id !== state.activeId) return null;
     return { text: "showing", tone: "accent" };
 };
@@ -421,19 +537,71 @@ const clipRow = (h, clip, state, busy) => {
         { class: "bmw-item" },
         h(
             "button",
-            { class: "bmw-row", "aria-pressed": String(clip.id === state.activeId), disabled: busy, onclick: () => loopCam.activate(clip.id) },
+            {
+                class: "bmw-row",
+                "aria-pressed": String(clip.id === state.activeId),
+                disabled: busy,
+                onclick: () => loopCam.activate(clip.id),
+            },
             h(
                 "span",
                 { class: "bmw-row-main" },
                 clip.name,
-                h("span", { class: "bmw-sub" }, [formatSeconds(clip.seconds), `${clip.width}×${clip.height}`, clip.bytes != null && formatBytes(clip.bytes)].filter(Boolean).join(" · ")),
+                h(
+                    "span",
+                    { class: "bmw-sub" },
+                    [
+                        formatSeconds(clip.seconds),
+                        `${clip.width}×${clip.height}`,
+                        clip.bytes != null && formatBytes(clip.bytes),
+                    ]
+                        .filter(Boolean)
+                        .join(" · "),
+                ),
             ),
-            tag && h("span", { class: "bmw-badge", "data-tone": tag.tone }, tag.text),
+            tag &&
+                h(
+                    "span",
+                    { class: "bmw-badge", "data-tone": tag.tone },
+                    tag.text,
+                ),
         ),
-        h("button", { class: "bmw-icon", title: "Rename", "aria-label": `Rename ${clip.name}`, disabled: busy, onclick: () => loopCam.update({ renaming: { id: clip.id, draft: clip.name } }) }, "✎"),
+        h(
+            "button",
+            {
+                class: "bmw-icon",
+                title: "Rename",
+                "aria-label": `Rename ${clip.name}`,
+                disabled: busy,
+                onclick: () =>
+                    loopCam.update({
+                        renaming: { id: clip.id, draft: clip.name },
+                    }),
+            },
+            "✎",
+        ),
         confirming
-            ? h("button", { class: "bmw-small", "data-tone": "down", "aria-label": `Confirm deleting ${clip.name}`, onclick: () => loopCam.remove(clip.id) }, "Delete?")
-            : h("button", { class: "bmw-icon", title: "Delete", "aria-label": `Delete ${clip.name}`, disabled: busy, onclick: () => loopCam.remove(clip.id) }, "✕"),
+            ? h(
+                  "button",
+                  {
+                      class: "bmw-small",
+                      "data-tone": "down",
+                      "aria-label": `Confirm deleting ${clip.name}`,
+                      onclick: () => loopCam.remove(clip.id),
+                  },
+                  "Delete?",
+              )
+            : h(
+                  "button",
+                  {
+                      class: "bmw-icon",
+                      title: "Delete",
+                      "aria-label": `Delete ${clip.name}`,
+                      disabled: busy,
+                      onclick: () => loopCam.remove(clip.id),
+                  },
+                  "✕",
+              ),
     );
 };
 
@@ -442,27 +610,53 @@ const clipList = (h, state, busy) =>
     h(
         "section",
         {},
-        h("p", { class: "bmw-section-title" }, `Clips (${state.clips.length} · ${formatBytes(totalBytes(state.clips))})`),
+        h(
+            "p",
+            { class: "bmw-section-title" },
+            `Clips (${state.clips.length} · ${formatBytes(totalBytes(state.clips))})`,
+        ),
         h(
             "ul",
             { class: "bmw-list" },
-            state.clips.map((clip) => (state.renaming?.id === clip.id ? renameRow(h, clip, state) : clipRow(h, clip, state, busy))),
+            state.clips.map((clip) =>
+                state.renaming?.id === clip.id
+                    ? renameRow(h, clip, state)
+                    : clipRow(h, clip, state, busy),
+            ),
         ),
     );
 
 const crossfadeToggle = (h, state) => {
-    const box = h("input", { type: "checkbox", checked: state.crossfade, onchange: (event) => loopCam.setCrossfade(event.target.checked) });
+    const box = h("input", {
+        type: "checkbox",
+        checked: state.crossfade,
+        onchange: (event) => loopCam.setCrossfade(event.target.checked),
+    });
     box.style.accentColor = "var(--accent)";
     box.style.margin = "0";
-    const label = h("label", { class: "bmw-hint", title: "Dissolve over half a second when switching between your camera, clips and the card" }, box, "Crossfade when switching");
-    Object.assign(label.style, { display: "flex", alignItems: "center", gap: "6px", cursor: "pointer" });
+    const label = h(
+        "label",
+        {
+            class: "bmw-hint",
+            title: "Dissolve over half a second when switching between your camera, clips and the card",
+        },
+        box,
+        "Crossfade when switching",
+    );
+    Object.assign(label.style, {
+        display: "flex",
+        alignItems: "center",
+        gap: "6px",
+        cursor: "pointer",
+    });
     return label;
 };
 
 // What "Loop camera" shows right now, in a few words.
 const showingLabel = (state) => {
     if (state.activeId === LIVE_ID) return "Your real camera";
-    if (state.activeId === CARD_ID) return `Card: “${state.card.title.trim() || "(blank)"}”`;
+    if (state.activeId === CARD_ID)
+        return `Card: “${state.card.title.trim() || "(blank)"}”`;
     const clip = state.clips.find((entry) => entry.id === state.activeId);
     return clip ? `Clip: ${clip.name}` : "Nothing yet";
 };
@@ -472,13 +666,26 @@ const showingLabel = (state) => {
 // People can hear you while a clip or the card says you're away: the easiest way to get caught out.
 const micWarning = (h, state) => {
     const showingStandIn = state.activeId && state.activeId !== LIVE_ID;
-    if (!showingStandIn || !loopCam.player.inUse() || micIsOn() !== true) return null;
+    if (!showingStandIn || !loopCam.player.inUse() || micIsOn() !== true)
+        return null;
     const row = h(
         "div",
         { class: "bmw-form", role: "alert" },
         h("span", { class: "bmw-badge", "data-tone": "down" }, "Mic on"),
-        h("p", { class: "bmw-hint bmw-spacer bmw-down" }, "People can still hear you."),
-        h("button", { class: "bmw-small", "data-tone": "down", onclick: () => muteMic() }, "Mute mic"),
+        h(
+            "p",
+            { class: "bmw-hint bmw-spacer bmw-down" },
+            "People can still hear you.",
+        ),
+        h(
+            "button",
+            {
+                class: "bmw-small",
+                "data-tone": "down",
+                onclick: () => muteMic(),
+            },
+            "Mute mic",
+        ),
     );
     row.style.alignItems = "center";
     return row;
@@ -489,27 +696,64 @@ const statusBar = (h, state, busy) => {
     const opening = state.switchingTo === LIVE_ID;
     const useCamera =
         state.activeId !== LIVE_ID &&
-        h("button", { class: "bmw-small", "data-tone": "accent", title: "Show your real camera through Loop camera", disabled: busy || Boolean(state.switchingTo), onclick: () => loopCam.goLive() }, opening ? "Opening camera…" : "Use real camera");
+        h(
+            "button",
+            {
+                class: "bmw-small",
+                "data-tone": "accent",
+                title: "Show your real camera through Loop camera",
+                disabled: busy || Boolean(state.switchingTo),
+                onclick: () => loopCam.goLive(),
+            },
+            opening ? "Opening camera…" : "Use real camera",
+        );
     const line = h(
         "div",
         { class: "bmw-form" },
-        h("span", { class: "bmw-badge", "data-tone": inMeet ? "up" : null }, inMeet ? "In Meet" : "Not in Meet"),
+        h(
+            "span",
+            { class: "bmw-badge", "data-tone": inMeet ? "up" : null },
+            inMeet ? "In Meet" : "Not in Meet",
+        ),
         h("p", { class: "bmw-hint bmw-spacer" }, showingLabel(state)),
         useCamera,
     );
     line.style.alignItems = "center";
-    return [line, micWarning(h, state), !inMeet && h("p", { class: "bmw-hint" }, "To send it, pick “Loop camera” from ⌄ next to Meet's camera button."), crossfadeToggle(h, state)];
+    return [
+        line,
+        micWarning(h, state),
+        !inMeet &&
+            h(
+                "p",
+                { class: "bmw-hint" },
+                "To send it, pick “Loop camera” from ⌄ next to Meet's camera button.",
+            ),
+        crossfadeToggle(h, state),
+    ];
 };
 
 const tabs = (h, state) =>
     h(
         "div",
-        { class: "bmw-segmented", role: "tablist", "aria-label": "What to send" },
+        {
+            class: "bmw-segmented",
+            role: "tablist",
+            "aria-label": "What to send",
+        },
         [
             ["clips", "Clips"],
             ["card", "Text card"],
         ].map(([id, label]) =>
-            h("button", { role: "tab", "aria-selected": String(state.tab === id), "aria-pressed": String(state.tab === id), onclick: () => loopCam.update({ tab: id }) }, label),
+            h(
+                "button",
+                {
+                    role: "tab",
+                    "aria-selected": String(state.tab === id),
+                    "aria-pressed": String(state.tab === id),
+                    onclick: () => loopCam.update({ tab: id }),
+                },
+                label,
+            ),
         ),
     );
 
@@ -517,7 +761,15 @@ const tabs = (h, state) =>
 let cardThumb = null;
 const drawCardThumb = () => {
     if (!cardThumb) return;
-    cardThumb.getContext("2d").drawImage(loopCam.cardSource.canvas, 0, 0, cardThumb.width, cardThumb.height);
+    cardThumb
+        .getContext("2d")
+        .drawImage(
+            loopCam.cardSource.canvas,
+            0,
+            0,
+            cardThumb.width,
+            cardThumb.height,
+        );
 };
 
 const cardStatus = (h, state, busy) => {
@@ -526,24 +778,59 @@ const cardStatus = (h, state, busy) => {
             "div",
             { class: "bmw-form" },
             h("p", { class: "bmw-hint bmw-spacer" }, "Not showing yet."),
-            h("button", { class: "bmw-button", disabled: busy, onclick: () => loopCam.showCard() }, "Show this card"),
+            h(
+                "button",
+                {
+                    class: "bmw-button",
+                    disabled: busy,
+                    onclick: () => loopCam.showCard(),
+                },
+                "Show this card",
+            ),
         );
     }
     return h(
         "div",
         { class: "bmw-form" },
         h("span", { class: "bmw-badge", "data-tone": "accent" }, "showing"),
-        h("p", { class: "bmw-hint bmw-spacer" }, "Edits show up straight away."),
+        h(
+            "p",
+            { class: "bmw-hint bmw-spacer" },
+            "Edits show up straight away.",
+        ),
     );
 };
 
 const textChip = (h, state, title) =>
-    h("button", { class: "bmw-small", "data-tone": state.card.title === title && "accent", "aria-pressed": String(state.card.title === title), onclick: () => loopCam.editCard({ title }) }, title);
+    h(
+        "button",
+        {
+            class: "bmw-small",
+            "data-tone": state.card.title === title && "accent",
+            "aria-pressed": String(state.card.title === title),
+            onclick: () => loopCam.editCard({ title }),
+        },
+        title,
+    );
 
 // A saved text: the chip plus a ✕ that forgets it.
 const savedChip = (h, state, title) => {
-    const forget = h("button", { class: "bmw-small", title: "Remove from saved texts", "aria-label": `Remove “${title}” from saved texts`, onclick: () => loopCam.forgetText(title) }, "✕");
-    const pair = h("span", { class: "bmw-item" }, textChip(h, state, title), forget);
+    const forget = h(
+        "button",
+        {
+            class: "bmw-small",
+            title: "Remove from saved texts",
+            "aria-label": `Remove “${title}” from saved texts`,
+            onclick: () => loopCam.forgetText(title),
+        },
+        "✕",
+    );
+    const pair = h(
+        "span",
+        { class: "bmw-item" },
+        textChip(h, state, title),
+        forget,
+    );
     pair.style.gap = "2px";
     return pair;
 };
@@ -551,7 +838,11 @@ const savedChip = (h, state, title) => {
 const presetChips = (h, state) => {
     const row = h(
         "div",
-        { class: "bmw-form", role: "group", "aria-label": "Default and saved texts" },
+        {
+            class: "bmw-form",
+            role: "group",
+            "aria-label": "Default and saved texts",
+        },
         PRESETS.map((preset) => textChip(h, state, preset)),
         state.savedTexts.map((title) => savedChip(h, state, title)),
     );
@@ -560,8 +851,22 @@ const presetChips = (h, state) => {
 };
 
 const titleRow = (h, state) => {
-    const input = textInput(h, "title", "Card text", "Or type your own", state.card.title);
-    const save = h("button", { class: "bmw-small", title: "Keep this text as a chip above", onclick: () => loopCam.saveText() }, "☆ Save");
+    const input = textInput(
+        h,
+        "title",
+        "Card text",
+        "Or type your own",
+        state.card.title,
+    );
+    const save = h(
+        "button",
+        {
+            class: "bmw-small",
+            title: "Keep this text as a chip above",
+            onclick: () => loopCam.saveText(),
+        },
+        "☆ Save",
+    );
     return h("div", { class: "bmw-form" }, input, save);
 };
 
@@ -573,7 +878,10 @@ const textInput = (h, field, label, placeholder, value) =>
         value,
         maxlength: field === "title" ? 80 : 60,
         oninput: (event) => {
-            loopCam.editCard({ [field]: event.target.value }, { redraw: false });
+            loopCam.editCard(
+                { [field]: event.target.value },
+                { redraw: false },
+            );
             drawCardThumb();
         },
     });
@@ -588,7 +896,11 @@ const timerPicker = (h, state) =>
             const selected = (state.card.timer?.minutes ?? 0) === minutes;
             return h(
                 "button",
-                { "aria-pressed": String(selected), title: minutes && selected ? "Restart the countdown" : null, onclick: () => loopCam.setTimer(minutes) },
+                {
+                    "aria-pressed": String(selected),
+                    title: minutes && selected ? "Restart the countdown" : null,
+                    onclick: () => loopCam.setTimer(minutes),
+                },
                 minutes ? `${minutes} min` : "Off",
             );
         }),
@@ -597,7 +909,11 @@ const timerPicker = (h, state) =>
 // The typed minutes as a number, or null unless it's a whole number from 1 to MAX_CUSTOM_MINUTES.
 const parseMinutes = (draft) => {
     const minutes = Number(draft);
-    return Number.isInteger(minutes) && minutes >= 1 && minutes <= MAX_CUSTOM_MINUTES ? minutes : null;
+    return Number.isInteger(minutes) &&
+        minutes >= 1 &&
+        minutes <= MAX_CUSTOM_MINUTES
+        ? minutes
+        : null;
 };
 
 // Any whole number of minutes. Enter or Start runs it.
@@ -622,35 +938,72 @@ const customTimer = (h, state) => {
             button.disabled = !parseMinutes(event.target.value);
         },
     });
-    const button = h("button", { class: "bmw-button", type: "submit", disabled: !parseMinutes(state.customMinutes) }, "Start");
+    const button = h(
+        "button",
+        {
+            class: "bmw-button",
+            type: "submit",
+            disabled: !parseMinutes(state.customMinutes),
+        },
+        "Start",
+    );
     return h("form", { class: "bmw-form", onsubmit: start }, input, button);
 };
 
 const themeSwatch = (h, theme, selected) => {
-    const swatch = h("button", { class: "bmw-icon", title: theme.name, "aria-label": `${theme.name} theme`, "aria-pressed": String(selected), onclick: () => loopCam.editCard({ theme: theme.id }) });
+    const swatch = h("button", {
+        class: "bmw-icon",
+        title: theme.name,
+        "aria-label": `${theme.name} theme`,
+        "aria-pressed": String(selected),
+        onclick: () => loopCam.editCard({ theme: theme.id }),
+    });
     Object.assign(swatch.style, {
         width: "28px",
         height: "28px",
         borderRadius: "50%",
         background: `linear-gradient(135deg, ${theme.background[0]}, ${theme.background[1]} 60%, ${theme.accent})`,
-        boxShadow: selected ? `0 0 0 2px var(--surface), 0 0 0 4px ${theme.accent}` : "inset 0 0 0 1px rgba(127, 127, 127, 0.35)",
+        boxShadow: selected
+            ? `0 0 0 2px var(--surface), 0 0 0 4px ${theme.accent}`
+            : "inset 0 0 0 1px rgba(127, 127, 127, 0.35)",
     });
     return swatch;
 };
 
 const cardPanel = (h, state, busy) => {
-    cardThumb = h("canvas", { width: 320, height: 180, "aria-label": "Card preview" });
-    Object.assign(cardThumb.style, { display: "block", width: "100%", aspectRatio: "16 / 9", borderRadius: "8px" });
+    cardThumb = h("canvas", {
+        width: 320,
+        height: 180,
+        "aria-label": "Card preview",
+    });
+    Object.assign(cardThumb.style, {
+        display: "block",
+        width: "100%",
+        aspectRatio: "16 / 9",
+        borderRadius: "8px",
+    });
     drawCardThumb();
     return [
-        h("section", { class: "bmw-list" }, cardThumb, cardStatus(h, state, busy), h("p", { class: "bmw-hint" }, MIRROR_NOTE)),
+        h(
+            "section",
+            { class: "bmw-list" },
+            cardThumb,
+            cardStatus(h, state, busy),
+            h("p", { class: "bmw-hint" }, MIRROR_NOTE),
+        ),
         h(
             "section",
             { class: "bmw-list" },
             h("p", { class: "bmw-section-title" }, "Text"),
             presetChips(h, state),
             titleRow(h, state),
-            textInput(h, "subtitle", "Subtitle", "Subtitle (optional), e.g. your name or “Back at 4:30”", state.card.subtitle),
+            textInput(
+                h,
+                "subtitle",
+                "Subtitle",
+                "Subtitle (optional), e.g. your name or “Back at 4:30”",
+                state.card.subtitle,
+            ),
         ),
         h(
             "section",
@@ -658,13 +1011,27 @@ const cardPanel = (h, state, busy) => {
             h("p", { class: "bmw-section-title" }, "Countdown"),
             timerPicker(h, state),
             customTimer(h, state),
-            h("p", { class: "bmw-hint" }, "Shows “Back in 4:32” under the text, ticking down. Click the same time again to restart it."),
+            h(
+                "p",
+                { class: "bmw-hint" },
+                "Shows “Back in 4:32” under the text, ticking down. Click the same time again to restart it.",
+            ),
         ),
         h(
             "section",
             { class: "bmw-list" },
-            h("p", { class: "bmw-section-title" }, `Theme · ${themeById(state.card.theme).name}`),
-            h("div", { class: "bmw-form", role: "group", "aria-label": "Theme" }, THEMES.map((theme) => themeSwatch(h, theme, theme.id === state.card.theme))),
+            h(
+                "p",
+                { class: "bmw-section-title" },
+                `Theme · ${themeById(state.card.theme).name}`,
+            ),
+            h(
+                "div",
+                { class: "bmw-form", role: "group", "aria-label": "Theme" },
+                THEMES.map((theme) =>
+                    themeSwatch(h, theme, theme.id === state.card.theme),
+                ),
+            ),
         ),
     ];
 };
@@ -672,16 +1039,34 @@ const cardPanel = (h, state, busy) => {
 const render = (state, { h }) => {
     const busy = BUSY_PHASES.includes(state.phase);
     const cardTab = TEXT_CARD_ENABLED && state.tab === "card";
-    const content = cardTab ? cardPanel(h, state, busy) : [recordCard(h, state, busy), clipList(h, state, busy)];
+    const content = cardTab
+        ? cardPanel(h, state, busy)
+        : [recordCard(h, state, busy), clipList(h, state, busy)];
     if (!cardTab) cardThumb = null;
-    return [...statusBar(h, state, busy), TEXT_CARD_ENABLED && tabs(h, state), ...content];
+    return [
+        ...statusBar(h, state, busy),
+        TEXT_CARD_ENABLED && tabs(h, state),
+        ...content,
+    ];
 };
 
 // The preview shows the camera while recording and the active clip the rest of the time, and
 // stays out of the way while there's nothing to show.
 const createPreview = (h) => {
-    const video = h("video", { autoplay: true, muted: true, playsinline: true, "aria-label": "Preview" });
-    Object.assign(video.style, { display: "block", width: "100%", aspectRatio: "16 / 9", objectFit: "cover", borderRadius: "8px", background: "#000" });
+    const video = h("video", {
+        autoplay: true,
+        muted: true,
+        playsinline: true,
+        "aria-label": "Preview",
+    });
+    Object.assign(video.style, {
+        display: "block",
+        width: "100%",
+        aspectRatio: "16 / 9",
+        objectFit: "cover",
+        borderRadius: "8px",
+        background: "#000",
+    });
     const loopTrack = loopCam.player.createTrack({ preview: true });
     const loopStream = new MediaStream([loopTrack]);
 
@@ -690,15 +1075,25 @@ const createPreview = (h) => {
         const wanted = camera ?? loopStream;
         if (video.srcObject !== wanted) video.srcObject = wanted;
         // Mirrored while recording or live, like a selfie view; clips play as Meet will send them.
-        video.style.transform = camera || loopCam.state.activeId === LIVE_ID ? "scaleX(-1)" : "";
+        video.style.transform =
+            camera || loopCam.state.activeId === LIVE_ID ? "scaleX(-1)" : "";
         // The card tab has its own preview, so this one steps aside there.
-        const nothingToShow = !loopCam.player.settings || (TEXT_CARD_ENABLED && loopCam.state.tab === "card");
+        const nothingToShow =
+            !loopCam.player.settings ||
+            (TEXT_CARD_ENABLED && loopCam.state.tab === "card");
         const hidden = !camera && nothingToShow;
         video.parentElement?.toggleAttribute("hidden", hidden);
         // Autoplay doesn't start while hidden (the widget can open on the card tab), so start
         // it once there's something to see.
         if (!hidden && video.paused) {
-            video.play().catch((error) => console.warn("[loop-cam] the preview would not play", error));
+            video
+                .play()
+                .catch((error) =>
+                    console.warn(
+                        "[loop-cam] the preview would not play",
+                        error,
+                    ),
+                );
         }
     };
 
