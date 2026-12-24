@@ -158,14 +158,20 @@ const ownRows = (container) => [...container.querySelectorAll(ROW)].filter((row)
 
 const ownCells = (row) => [...row.querySelectorAll(CELL)].filter((cell) => !closestWithin(cell.parentElement, CELL, row) && !closestWithin(cell.parentElement, ROW, row));
 
-// Looker numbers its rendered rows with an "index-N" class: the row's place in the page, which
-// lets scrolled windows be joined exactly and pinned halves be matched to theirs.
+// Looker draws rows in blocks and numbers each one with "block-B index-I" classes, I counting
+// from 0 inside its block (checked on a live report, 24 Dec 2026: 16 rows to a block). Together
+// they give the row's place in the page, which lets scrolled windows be joined exactly and
+// pinned halves be matched to theirs. Returned as one sortable number.
+const BLOCK_SPAN = 1_000_000;
 const rowIndex = (row) => {
+    let block = 0;
+    let index = null;
     for (const name of row.classList) {
-        const match = /^index-(\d+)$/.exec(name);
-        if (match) return Number(match[1]);
+        const match = /^(block|index)-(\d+)$/.exec(name);
+        if (match?.[1] === "block") block = Number(match[2]);
+        else if (match) index = Number(match[2]);
     }
-    return null;
+    return index === null ? null : block * BLOCK_SPAN + index;
 };
 
 const findLookerTables = (doc) => {
@@ -305,24 +311,31 @@ const readWindow = (root) => readRows(root).filter((row) => !row.blank).map((row
 
 const windowKey = (root) => JSON.stringify(readWindow(root));
 
-// The element that scrolls the rows, if the table has more than fit: usually the body, but it
-// can be any wrapper inside the table component, so check them all and take the one holding
-// the most rows.
-const findScroller = (root) => {
-    const candidates = [root, ...root.querySelectorAll("*")];
-    let best = null;
-    let bestRows = 0;
-    for (const el of candidates) {
-        if (el.scrollHeight <= el.clientHeight + 2 || el.clientHeight === 0) continue;
-        if (!/(auto|scroll|overlay)/.test(styleOf(el).overflowY)) continue;
-        const rows = el.querySelectorAll(ROW).length;
-        if (rows > bestRows) {
-            best = el;
-            bestRows = rows;
-        }
+// The elements that can scroll the rows, best first: inside the table or around it, up to the
+// report component. Looker may hide the scrollbar (overflow hidden) and still scroll the body,
+// so those count too, after the ones with a visible scrollbar.
+const findScrollers = (root) => {
+    const inside = [root, ...root.querySelectorAll("*")];
+    const around = [];
+    for (let node = root.parentElement, depth = 0; node && node !== root.ownerDocument.body && depth < 8; node = node.parentElement, depth += 1) {
+        around.push(node);
+        if (node.matches(".lego-component, [role='group'][aria-label]")) break;
     }
-    return best;
+    const rowCount = root.querySelectorAll(ROW).length;
+    return [...inside, ...around]
+        .filter((el) => el.clientHeight > 0 && el.scrollHeight > el.clientHeight + 2 && (el.contains(root) || el.querySelector(ROW)))
+        .map((el) => ({
+            el,
+            rows: el.contains(root) ? rowCount : el.querySelectorAll(ROW).length,
+            visible: /(auto|scroll|overlay)/.test(styleOf(el).overflowY) ? 1 : 0,
+        }))
+        .sort((a, b) => b.visible - a.visible || b.rows - a.rows)
+        .map((entry) => entry.el);
 };
+
+// Height of the spacer Looker puts below the drawn rows: more than a pixel means more rows below.
+const spaceBelow = (root) =>
+    Math.max(0, ...[...root.querySelectorAll(".bottom-dummy")].map((el) => el.getBoundingClientRect().height));
 
 // Appends a freshly rendered window of rows to what's been read so far, dropping the rows the
 // two have in common. Matches on whole runs of rows, so a table that genuinely repeats a row
@@ -384,65 +397,94 @@ const createCollector = () => {
         },
         result() {
             if (!indexed) return { rows, gaps };
-            // A hole in the numbering means rows scrolled past without being drawn.
-            const all = [...seen].sort((a, b) => a - b);
-            const holes = all.length ? all[all.length - 1] - all[0] + 1 - all.length : 0;
+            // A hole in the numbering means rows scrolled past without being drawn: a gap inside a
+            // block, or a whole block missing between two that were read.
+            const blocks = new Map();
+            for (const key of seen) {
+                const block = Math.floor(key / BLOCK_SPAN);
+                blocks.set(block, [...(blocks.get(block) ?? []), key % BLOCK_SPAN]);
+            }
+            let holes = 0;
+            for (const indexes of blocks.values()) holes += Math.max(...indexes) + 1 - indexes.length;
+            const blockNumbers = [...blocks.keys()];
+            if (blockNumbers.length) holes += Math.max(...blockNumbers) - Math.min(...blockNumbers) + 1 - blockNumbers.length;
             const indexes = [...byIndex.keys()].sort((a, b) => a - b);
             return { rows: indexes.map((index) => byIndex.get(index)), gaps: holes > 0 ? holes : 0 };
         },
     };
 };
 
-// Every row on the current page, scrolling the body top to bottom when it only renders part.
-const readAllScrolled = async (root, report) => {
-    const scroller = findScroller(root);
-    if (!scroller) {
-        const collector = createCollector();
-        collector.add(readRows(root));
-        return collector.result();
-    }
-    const start = scroller.scrollTop;
+// Every row on the current page, scrolling the body top to bottom when it only draws part of
+// them. `expected` is how many rows the page label says this page has, when it has one; reading
+// stops once that many are in, or when nothing more is drawn below.
+const readAllScrolled = async (root, report, expected = null) => {
     const collector = createCollector();
-    scroller.scrollTop = 0;
-    scroller.dispatchEvent(new Event("scroll"));
-    await settle(root);
-    let stuck = 0;
-    let firstScroll = true;
-    let drawsAll = false;
-    const maxSteps = Math.min(MAX_SCROLL_STEPS, Math.ceil(scroller.scrollHeight / Math.max(24, scroller.clientHeight * 0.75)) * 3 + 50);
-    for (let step = 0; step < maxSteps && collector.count < MAX_ROWS; step += 1) {
-        collector.add(readRows(root));
-        report?.(collector.count);
-        const atEnd = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
-        if (atEnd) {
-            // Read once more after the last scroll, in case the final rows rendered late.
-            await settle(root);
-            collector.add(readRows(root));
-            break;
-        }
-        const before = scroller.scrollTop;
-        const shown = windowKey(root);
-        // Most of a screen per step, keeping some rows in common so the windows can be joined.
-        scroller.scrollTop = before + Math.max(24, Math.floor(scroller.clientHeight * 0.75));
+    const scrollers = findScrollers(root);
+    const scroller = scrollers[0] ?? null;
+    const view = root.ownerDocument.defaultView;
+    const starts = scrollers.map((el) => [el, el.scrollTop]);
+    const page = [view.scrollX, view.scrollY];
+    const nudge = (el) => {
+        el.dispatchEvent(new Event("scroll"));
+        el.dispatchEvent(new WheelEvent("wheel", { deltaY: 120, bubbles: true, cancelable: true }));
+    };
+    const done = () => expected !== null && collector.count >= expected;
+
+    if (scroller) {
+        scroller.scrollTop = 0;
         scroller.dispatchEvent(new Event("scroll"));
-        if (scroller.scrollTop === before) {
+        await settle(root);
+    }
+    collector.add(readRows(root));
+    report?.(collector.count);
+
+    let stuck = 0;
+    for (let step = 0; step < MAX_SCROLL_STEPS && collector.count < MAX_ROWS && !done(); step += 1) {
+        const shown = windowKey(root);
+        const more = spaceBelow(root) > 1;
+        const atEnd = !scroller || scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
+        if (atEnd && !more) break;
+
+        // Most of a screen per step, keeping some rows in common so the windows can be joined.
+        if (scroller && !atEnd) {
+            scroller.scrollTop += Math.max(24, Math.floor(scroller.clientHeight * 0.75));
+            nudge(scroller);
+        }
+        await nextFrame();
+        let redrawn = windowKey(root) !== shown;
+        if (!redrawn && (more || !atEnd)) redrawn = await waitUntil(() => windowKey(root) !== shown, STATIC_CHECK_MS, 30);
+        if (!redrawn && more) {
+            // The scroll didn't bring new rows: bring the last drawn row to the top of whatever
+            // scrolls it, the way a person scrolling down would.
+            const rows = ownRows(root.querySelector(".centerColsContainer") ?? root.querySelector(BODY) ?? root);
+            const last = rows[rows.length - 1];
+            if (last) {
+                last.scrollIntoView({ block: "start" });
+                nudge(last.parentElement);
+            }
+            redrawn = await waitUntil(() => windowKey(root) !== shown, SETTLE_MAX_MS, 30);
+        }
+        if (redrawn) {
+            if (more) await waitForQuiet(root, SETTLE_MAX_MS, SCROLL_QUIET_MS);
+            collector.add(readRows(root));
+            report?.(collector.count);
+            stuck = 0;
+        } else if (more || !atEnd) {
             stuck += 1;
             if (stuck >= 3) break;
-            await settle(root);
-            continue;
         }
-        stuck = 0;
-        await nextFrame();
-        if (drawsAll) continue;
-        // Wait for the newly scrolled-to rows to be drawn, then for drawing to stop. A table whose
-        // rows don't change on scroll has drawn them all already, and needs no more waiting.
-        const redrawn = await waitUntil(() => windowKey(root) !== shown, firstScroll ? STATIC_CHECK_MS : SETTLE_MAX_MS, 30);
-        if (!redrawn && firstScroll) drawsAll = true;
-        else await waitForQuiet(root, SETTLE_MAX_MS, SCROLL_QUIET_MS);
-        firstScroll = false;
     }
-    scroller.scrollTop = start;
-    scroller.dispatchEvent(new Event("scroll"));
+    // Read once more, in case the last rows were drawn late.
+    if (!done()) {
+        await settle(root);
+        collector.add(readRows(root));
+    }
+
+    for (const [el, top] of starts) {
+        el.scrollTop = top;
+        el.dispatchEvent(new Event("scroll"));
+    }
+    view.scrollTo(page[0], page[1]);
     return collector.result();
 };
 
@@ -669,11 +711,15 @@ const collectLookerTable = async (table, allPages) => {
         }
     }
 
+    let pageSize = null;
     for (;;) {
         pages += 1;
         const label = state?.label;
-        const where = paged && label ? `page ${pages}${label.total ? ` of ${Math.ceil(label.total / Math.max(1, label.to - label.from + 1))}` : ""}` : "the table";
-        const result = await readAllScrolled(root, (count) => setStatus(id, "accent", `Reading ${where}… ${formatCount(body.length + count)} rows`));
+        pageSize ??= label ? label.to - label.from + 1 : null;
+        const where = paged && label ? `page ${pages}${label.total && pageSize ? ` of ${Math.ceil(label.total / pageSize)}` : ""}` : "the table";
+        const expected = label && !/\+/.test(state.labelText) ? label.to - label.from + 1 : null;
+        const result = await readAllScrolled(root, (count) => setStatus(id, "accent", `Reading ${where}… ${formatCount(body.length + count)} rows`), expected);
+        if (expected !== null && result.rows.length !== expected) warnings.push(`page ${pages} gave ${formatCount(result.rows.length)} of its ${formatCount(expected)} rows`);
         body.push(...result.rows);
         gaps += result.gaps;
         if (!paged || pages >= MAX_PAGES || body.length >= MAX_ROWS) break;
@@ -744,7 +790,10 @@ const saveOutline = () => {
     const describe = (el) =>
         `${el.tagName.toLowerCase()}${[...el.classList].map((name) => `.${name}`).join("")}` +
         `${el.getAttribute("role") ? `[role=${el.getAttribute("role")}]` : ""}${el.hasAttribute("title") ? "[title]" : ""}` +
-        `${[...el.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.nodeValue.trim()) ? " #text" : ""}`;
+        `${[...el.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.nodeValue.trim()) ? " #text" : ""}` +
+        // Scroll sizes, so a table that doesn't scroll as expected can be diagnosed.
+        `${el.scrollHeight > el.clientHeight + 2 && el.clientHeight > 0 ? ` {scroll ${el.scrollTop}/${el.scrollHeight}/${el.clientHeight} ${styleOf(el).overflowY}}` : ""}` +
+        `${/dummy/.test(el.className) ? ` {h ${Math.round(el.getBoundingClientRect().height)}}` : ""}`;
     const lines = [];
     const walk = (el, depth) => {
         if (depth > 30) return;
