@@ -337,6 +337,11 @@ const findScrollers = (root) => {
 const spaceBelow = (root) =>
     Math.max(0, ...[...root.querySelectorAll(".bottom-dummy")].map((el) => el.getBoundingClientRect().height));
 
+// The same spacer above the drawn rows: more than a pixel means the table is scrolled down. Looker
+// keeps that offset when the page changes, so going back to page 1 can land partway down it.
+const spaceAbove = (root) =>
+    Math.max(0, ...[...root.querySelectorAll(".top-dummy")].map((el) => el.getBoundingClientRect().height));
+
 // Appends a freshly rendered window of rows to what's been read so far, dropping the rows the
 // two have in common. Matches on whole runs of rows, so a table that genuinely repeats a row
 // keeps both copies. Returns false when the window shares nothing with the tail, which means
@@ -424,16 +429,27 @@ const readAllScrolled = async (root, report, expected = null) => {
     const view = root.ownerDocument.defaultView;
     const starts = scrollers.map((el) => [el, el.scrollTop]);
     const page = [view.scrollX, view.scrollY];
-    const nudge = (el) => {
+    const nudge = (el, deltaY = 120) => {
         el.dispatchEvent(new Event("scroll"));
-        el.dispatchEvent(new WheelEvent("wheel", { deltaY: 120, bubbles: true, cancelable: true }));
+        el.dispatchEvent(new WheelEvent("wheel", { deltaY, bubbles: true, cancelable: true }));
     };
     const done = () => expected !== null && collector.count >= expected;
 
-    if (scroller) {
-        scroller.scrollTop = 0;
-        scroller.dispatchEvent(new Event("scroll"));
-        await settle(root);
+    // Back to the top of the page: every scroller to 0, then, while rows are still hidden above,
+    // bring the first drawn row into view the way a person scrolling up would.
+    for (const el of scrollers) {
+        el.scrollTop = 0;
+        el.dispatchEvent(new Event("scroll"));
+    }
+    if (scrollers.length) await settle(root);
+    for (let step = 0; step < MAX_SCROLL_STEPS && spaceAbove(root) > 1; step += 1) {
+        const shown = windowKey(root);
+        const first = ownRows(root.querySelector(".centerColsContainer") ?? root.querySelector(BODY) ?? root)[0];
+        if (!first) break;
+        first.scrollIntoView({ block: "end" });
+        nudge(first.parentElement, -120);
+        if (!(await waitUntil(() => windowKey(root) !== shown, SETTLE_MAX_MS, 30))) break;
+        await waitForQuiet(root, SETTLE_MAX_MS, SCROLL_QUIET_MS);
     }
     collector.add(readRows(root));
     report?.(collector.count);
