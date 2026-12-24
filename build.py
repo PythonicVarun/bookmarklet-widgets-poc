@@ -47,6 +47,7 @@ ABOUT_PATTERN = re.compile(r"^// about: (.+)$", re.MULTILINE)
 ADDED_PATTERN = re.compile(r"^// added: (.+)$", re.MULTILINE)
 UPDATED_PATTERN = re.compile(r"^// updated: (.+)$", re.MULTILINE)
 LEADING_EMOJI = re.compile(r"^\W+")
+SOURCE_URL = "https://github.com/PythonicVarun/bookmarklet-widgets-poc/blob/main/src"
 MARKERS = re.compile(
     r"(<!-- bookmarklets:start -->).*?(<!-- bookmarklets:end -->)", re.DOTALL
 )
@@ -64,6 +65,10 @@ class Widget:
     @property
     def name(self) -> str:
         return LEADING_EMOJI.sub("", self.title)
+
+    @property
+    def source_url(self) -> str:
+        return f"{SOURCE_URL}/{self.slug}.js"
 
     @property
     def dates(self) -> str:
@@ -172,6 +177,7 @@ def render_widget_page(template: Template, widget: Widget) -> str:
         title=html.escape(widget.title),
         about=html.escape(widget.about),
         dates=html.escape(widget.dates),
+        source=html.escape(widget.source_url),
         href=html.escape(widget.href),
         details=read_details(widget),
     )
