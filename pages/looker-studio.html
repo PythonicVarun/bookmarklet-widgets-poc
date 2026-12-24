@@ -1,0 +1,61 @@
+<section class="band">
+    <div class="wrap">
+        <h2>What it does</h2>
+        <ul class="limits">
+            <li>
+                <b>Lists every table on the page.</b>In reading order, with
+                their columns and how many rows they have. Show scrolls the
+                report to the one you mean.
+            </li>
+            <li>
+                <b>Saves each one as a CSV.</b>Header row first, UTF-8 so Excel
+                opens names and symbols correctly. Save all tables gives you one
+                file per table.
+            </li>
+            <li>
+                <b>Gets every row, not just the ones on screen.</b>It scrolls
+                through tables that only draw what's in view, and clicks
+                through every page of paged tables, then checks the count
+                against the table's own total.
+            </li>
+            <li>
+                <b>Tells you plainly when there's nothing to save.</b>A page
+                with only charts says "Only charts are present, no tables were
+                found." Charts aren't exported yet.
+            </li>
+        </ul>
+    </div>
+</section>
+
+<section class="band">
+    <div class="wrap">
+        <h2>Good to know</h2>
+        <ul class="limits">
+            <li>
+                <b>Embedded reports.</b>It runs on lookerstudio.google.com and
+                datastudio.google.com and reads tables in reports embedded on
+                the page. When a frame won't let it look inside, it says so and
+                offers to open that frame on its own, where you click the
+                bookmark again.
+            </li>
+            <li>
+                <b>Values come out as the report shows them.</b>A number shown
+                as 1.2K is saved as 1.2K. Change the table's number format in
+                the report if you need the full figure.
+            </li>
+            <li>
+                <b>Saving every page leaves the table on its last page.</b>Use
+                "this page only" to save just what's showing.
+            </li>
+            <li>
+                <b>Chrome asks once about multiple downloads.</b>Allow it for
+                Save all tables to give you every file.
+            </li>
+            <li>
+                <b>A table it can't see?</b>Missed a table? saves the page's
+                element structure, with none of the report's data, so the
+                bookmarklet can be fixed for it.
+            </li>
+        </ul>
+    </div>
+</section>

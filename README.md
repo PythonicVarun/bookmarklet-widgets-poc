@@ -10,6 +10,7 @@ Always-on-top status widgets you open with a single bookmark click. No extension
 - **NSE**: whether the market is open, NIFTY 50, BANK and IT, and a watchlist you can add symbols to. Updates every 30 seconds.
 - **Gemini**, **ChatGPT** and **Claude**: whether the open chat is still answering, how long it took, and the start of the reply. Flashes when an answer lands while you're in another tab.
 - **Loop camera** (Google Meet): adds a "Loop camera" to Meet's camera menu. Pick it once, then switch from the widget between your real camera and short clips of yourself (15, 30 or 60 seconds, played in a natural-looking loop). Switches can crossfade, and it warns you when your mic is on while a clip is showing. Clips are kept in your browser and never uploaded. ⤓ in the header moves the widget inside the Meet page instead of a pop-out.
+- **Looker Studio tables**: lists every table on the report page and saves each one as a CSV. It scrolls and pages through the table so you get every row, then checks the count against the table's own total. Charts are skipped for now, and a page with only charts says so.
 
 ## Known limits
 
@@ -18,6 +19,7 @@ Always-on-top status widgets you open with a single bookmark click. No extension
 - Reloading the page removes the widget. On NSE, moving between pages reloads it.
 - Gmail connects by briefly running a search in your Gmail tab and jumping back.
 - Widgets read each site's own internals, so a redesign can break one until it's updated.
+- Looker Studio tables runs on lookerstudio.google.com or datastudio.google.com. It reads reports embedded on the page when the frame allows it, and otherwise offers to open that frame on its own. Values are saved as the report shows them, so 1.2K stays 1.2K.
 - Loop camera needs Chrome, Edge or Brave. Reloading Meet removes "Loop camera" from its camera menu until you click the bookmark again.
 
 ## Development
