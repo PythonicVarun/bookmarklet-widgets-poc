@@ -2,10 +2,8 @@
 // about: On lookerstudio.google.com. Lists every table on the report page and saves each one as a CSV, scrolling and paging through it so you get every row, not just the ones on screen. Charts are skipped, and it tells you plainly when a page has only charts.
 import { createWidget } from "./widget-shell.js";
 
-// Looker Studio (renamed Data Studio in Dec 2026; lookerstudio.google.com now lands on
-// datastudio.google.com) draws tables as plain divs, not <table> or ARIA grids. Checked
-// 24 Dec 2026 on a public report: header and rows are nested divs with no table roles.
-// The class names below match what other Looker Studio scrapers rely on:
+// Looker Studio (renamed Data Studio in Dec 2026, now also datastudio.google.com) draws tables
+// as plain divs, not <table> or ARIA grids. Checked on a live report, 24 Dec 2026:
 //   upgraded-table                       one table component
 //     .headerRow .headerCell .colName      column headers (full name in title)
 //     .tableBody                           body; scrolls, and only renders the rows in view
@@ -13,8 +11,7 @@ import { createWidget } from "./widget-shell.js";
 //       .centerColsContainer .row .cell    the rest; value in .cell-value
 //   .pageControl .pageLabel              "1 - 100 / 2,350"
 //   .pageControl .pageForward/.pageBack  paging buttons, .disabled at either end
-// Every chart also hides a screen-reader <table> of its data; those stay out because they
-// aren't visible. Expect this to break if Looker Studio changes its table markup.
+// Expect this to break if Looker Studio changes its table markup.
 
 const TABLE_ROOT = "upgraded-table";
 const HEADER_ROW = ".headerRow";
@@ -46,7 +43,6 @@ const styleOf = (el) => el.ownerDocument.defaultView.getComputedStyle(el);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
-// Resolves once the subtree has gone QUIET_MS without changing, or after maxMs regardless.
 const waitForQuiet = (root, maxMs = SETTLE_MAX_MS, quietMs = QUIET_MS) =>
     new Promise((resolve) => {
         let quietTimer = 0;
@@ -89,9 +85,6 @@ const isVisible = (el) => {
 // box even though its content shows, so fall back to its first visible part.
 const shownPart = (el) => (isVisible(el) ? el : [...el.querySelectorAll(`${HEADER_ROW}, ${BODY}, :scope > *`)].find(isVisible) ?? null);
 
-// ---------------------------------------------------------------------------------------
-// Reading cell text
-
 const cleanText = (text) =>
     text
         .replace(/\u00a0/g, " ")
@@ -102,8 +95,7 @@ const cleanText = (text) =>
         .replace(/\n{2,}/g, "\n")
         .trim();
 
-// Text a person sees, minus icon ligatures ("arrow_drop_down") and SVG labels. <br> and block
-// boundaries become line breaks so multi-line cells keep their lines.
+// Drops icon ligatures ("arrow_drop_down") and SVG labels, keeps line breaks.
 const visibleText = (el) => {
     let out = "";
     const walker = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
@@ -123,7 +115,6 @@ const usefulTitle = (el) => {
     return title && title !== "undefined" && title !== "null" ? title : "";
 };
 
-// What a cell shows: its text, else its tooltip, else where its link or image points.
 const cellValue = (cell) => {
     const inner = cell.querySelector(".cell-value") ?? cell;
     const text = visibleText(inner);
@@ -141,11 +132,7 @@ const headerValue = (cell) => {
     return usefulTitle(name) || usefulTitle(cell) || visibleText(name ?? cell);
 };
 
-// ---------------------------------------------------------------------------------------
-// Finding tables and charts
-
-// closest(), but stopping at `stop`. The report page around a table can itself use class names
-// like "row" or "cell" for its layout, so every ancestor check stays inside the table.
+// The report around a table can use "row" or "cell" classes too, so stop at the table.
 const closestWithin = (el, selector, stop) => {
     for (let node = el; node && node !== stop; node = node.parentElement) if (node.matches(selector)) return node;
     return null;
@@ -153,15 +140,12 @@ const closestWithin = (el, selector, stop) => {
 
 const isPinned = (el, root) => Boolean(closestWithin(el, "[class*='leftPinned'], [class*='LeftPinned']", root));
 
-// Own rows only: a .row inside a cell of another .row (nested content) doesn't count.
 const ownRows = (container) => [...container.querySelectorAll(ROW)].filter((row) => !closestWithin(row.parentElement, ROW, container));
 
 const ownCells = (row) => [...row.querySelectorAll(CELL)].filter((cell) => !closestWithin(cell.parentElement, CELL, row) && !closestWithin(cell.parentElement, ROW, row));
 
-// Looker draws rows in blocks and numbers each one with "block-B index-I" classes, I counting
-// from 0 inside its block (checked on a live report, 24 Dec 2026: 16 rows to a block). Together
-// they give the row's place in the page, which lets scrolled windows be joined exactly and
-// pinned halves be matched to theirs. Returned as one sortable number.
+// Rows carry "block-B index-I", I restarting at 0 in each block of 16 (checked on a live report,
+// 24 Dec 2026), so both are needed for the row's place in the page.
 const BLOCK_SPAN = 1_000_000;
 const rowIndex = (row) => {
     let block = 0;
@@ -187,12 +171,10 @@ const findLookerTables = (doc) => {
             }
         }
     }
-    // Keep the outermost root when one sits inside another.
     return [...roots].filter((root) => ![...roots].some((other) => other !== root && other.contains(root))).filter(shownPart);
 };
 
-// Screen-reader-only content keeps its own size but sits in a 1px box that clips it, so a
-// plain size check misses it. Walk up and look for that clipping box.
+// Screen-reader-only content keeps its size inside a 1px clipping box, so look for the box.
 const isClippedAway = (el) => {
     for (let node = el.parentElement; node && node !== el.ownerDocument.body; node = node.parentElement) {
         const style = styleOf(node);
@@ -211,8 +193,7 @@ const isChart = (el) => {
     return box.width >= MIN_CHART_SIZE.width && box.height >= MIN_CHART_SIZE.height && !el.parentElement?.closest("svg") && isVisible(el);
 };
 
-// The report component an element belongs to. Looker wraps each one in a labelled group, and a
-// chart's hidden data table sits in a labelled group of its own inside it, so take the outermost.
+// A chart's hidden data table has a labelled group of its own, so take the outermost group.
 const componentOf = (el) => {
     let found = null;
     for (let node = el.parentElement; node && node !== el.ownerDocument.body; node = node.parentElement) {
@@ -223,9 +204,7 @@ const componentOf = (el) => {
 
 const GRID = "table, [role='table'], [role='grid'], [role='treegrid']";
 
-// Plain HTML tables and ARIA grids, for anything on the page that isn't a Looker table component
-// (community visualisations drawn in the page, for example). Every Looker chart carries a hidden
-// data table for screen readers; it's skipped when it's clipped away or sits beside a chart.
+// For community visualisations. Each chart's hidden screen-reader table is skipped.
 const findHtmlTables = (doc, lookerRoots) =>
     [...doc.querySelectorAll(GRID)].filter((el) => {
         if (lookerRoots.some((root) => root.contains(el) || el.contains(root))) return false;
@@ -235,7 +214,6 @@ const findHtmlTables = (doc, lookerRoots) =>
         return !component || ![...component.querySelectorAll("svg, canvas")].some((chart) => !el.contains(chart) && isChart(chart));
     });
 
-// Charts are big SVGs or canvases outside any table, counted once per report component.
 const countCharts = (doc, tableRoots) => {
     const components = new Set();
     for (const el of doc.querySelectorAll("svg, canvas")) {
@@ -252,7 +230,6 @@ const parsePageLabel = (text) => {
     return Number.isFinite(from) && Number.isFinite(to) && Number.isFinite(total) && from <= to ? { from, to, total } : null;
 };
 
-// The paging bar sits inside the table component or right next to it, never shared.
 const findPageControl = (root, allRoots) => {
     let node = root;
     for (let depth = 0; node && depth < 5; depth += 1, node = node.parentElement) {
@@ -274,9 +251,6 @@ const isDisabled = (button) =>
     button.getAttribute("aria-disabled") === "true" ||
     button.getAttribute("tabindex") === "-1";
 
-// ---------------------------------------------------------------------------------------
-// Reading one table
-
 const readHeader = (root) => {
     const rows = [...root.querySelectorAll(HEADER_ROW)].filter((row) => !closestWithin(row.parentElement, HEADER_ROW, root));
     const pinned = rows.filter((row) => isPinned(row, root));
@@ -289,8 +263,7 @@ const readHeader = (root) => {
     return [...pinned, ...center].map(cellsOf).filter((cells) => cells.some(Boolean));
 };
 
-// The rows currently rendered, as { index, cells }. Pinned and scrolling halves are separate
-// lists, matched by row index when Looker gives one and by position otherwise.
+// Pinned and scrolling halves are separate lists, matched by index, else by position.
 const readRows = (root) => {
     const body = root.querySelector(BODY) ?? root;
     const center = body.querySelector(".centerColsContainer");
@@ -311,9 +284,7 @@ const readWindow = (root) => readRows(root).filter((row) => !row.blank).map((row
 
 const windowKey = (root) => JSON.stringify(readWindow(root));
 
-// The elements that can scroll the rows, best first: inside the table or around it, up to the
-// report component. Looker may hide the scrollbar (overflow hidden) and still scroll the body,
-// so those count too, after the ones with a visible scrollbar.
+// Looker can scroll the body with its scrollbar hidden, so overflow: hidden counts too.
 const findScrollers = (root) => {
     const inside = [root, ...root.querySelectorAll("*")];
     const around = [];
@@ -333,19 +304,15 @@ const findScrollers = (root) => {
         .map((entry) => entry.el);
 };
 
-// Height of the spacer Looker puts below the drawn rows: more than a pixel means more rows below.
 const spaceBelow = (root) =>
     Math.max(0, ...[...root.querySelectorAll(".bottom-dummy")].map((el) => el.getBoundingClientRect().height));
 
-// The same spacer above the drawn rows: more than a pixel means the table is scrolled down. Looker
-// keeps that offset when the page changes, so going back to page 1 can land partway down it.
+// Looker keeps the scroll offset across page changes, so page 1 can open partway down.
 const spaceAbove = (root) =>
     Math.max(0, ...[...root.querySelectorAll(".top-dummy")].map((el) => el.getBoundingClientRect().height));
 
-// Appends a freshly rendered window of rows to what's been read so far, dropping the rows the
-// two have in common. Matches on whole runs of rows, so a table that genuinely repeats a row
-// keeps both copies. Returns false when the window shares nothing with the tail, which means
-// rows may have been skipped.
+// Joins on whole runs of rows, so a genuinely repeated row keeps both copies. False means no
+// overlap, so rows may have been skipped.
 const mergeWindow = (rows, keys, window) => {
     const windowKeys = window.map((row) => JSON.stringify(row));
     const max = Math.min(keys.length, windowKeys.length);
@@ -368,8 +335,6 @@ const mergeWindow = (rows, keys, window) => {
     return overlap > 0 || keys.length === windowKeys.length || window.length === 0;
 };
 
-// Collects rendered windows into one list. Rows with Looker's index go into place by index, which
-// is exact; without one, windows are joined on the rows they share (mergeWindow).
 const createCollector = () => {
     const byIndex = new Map();
     const seen = new Set();
@@ -402,8 +367,7 @@ const createCollector = () => {
         },
         result() {
             if (!indexed) return { rows, gaps };
-            // A hole in the numbering means rows scrolled past without being drawn: a gap inside a
-            // block, or a whole block missing between two that were read.
+            // Holes in the numbering are rows scrolled past before they were drawn.
             const blocks = new Map();
             for (const key of seen) {
                 const block = Math.floor(key / BLOCK_SPAN);
@@ -419,9 +383,7 @@ const createCollector = () => {
     };
 };
 
-// Every row on the current page, scrolling the body top to bottom when it only draws part of
-// them. `expected` is how many rows the page label says this page has, when it has one; reading
-// stops once that many are in, or when nothing more is drawn below.
+// `expected` is the page label's row count, when it has one.
 const readAllScrolled = async (root, report, expected = null) => {
     const collector = createCollector();
     const scrollers = findScrollers(root);
@@ -435,8 +397,6 @@ const readAllScrolled = async (root, report, expected = null) => {
     };
     const done = () => expected !== null && collector.count >= expected;
 
-    // Back to the top of the page: every scroller to 0, then, while rows are still hidden above,
-    // bring the first drawn row into view the way a person scrolling up would.
     for (const el of scrollers) {
         el.scrollTop = 0;
         el.dispatchEvent(new Event("scroll"));
@@ -470,8 +430,6 @@ const readAllScrolled = async (root, report, expected = null) => {
         let redrawn = windowKey(root) !== shown;
         if (!redrawn && (more || !atEnd)) redrawn = await waitUntil(() => windowKey(root) !== shown, STATIC_CHECK_MS, 30);
         if (!redrawn && more) {
-            // The scroll didn't bring new rows: bring the last drawn row to the top of whatever
-            // scrolls it, the way a person scrolling down would.
             const rows = ownRows(root.querySelector(".centerColsContainer") ?? root.querySelector(BODY) ?? root);
             const last = rows[rows.length - 1];
             if (last) {
@@ -490,7 +448,6 @@ const readAllScrolled = async (root, report, expected = null) => {
             if (stuck >= 3) break;
         }
     }
-    // Read once more, in case the last rows were drawn late.
     if (!done()) {
         await settle(root);
         collector.add(readRows(root));
@@ -518,9 +475,7 @@ const pageState = (root, allRoots) => {
     };
 };
 
-// Clicks a paging button and waits until the table shows a different, fully drawn page: new
-// rows on screen, and a new page label when the table has one. Looker blanks the table while
-// the next page loads, so an empty table never counts as turned.
+// Looker blanks the table while the next page loads, so an empty table never counts as turned.
 const turnPage = async (root, allRoots, button) => {
     const beforeLabel = pageState(root, allRoots)?.labelText;
     const beforeRows = windowKey(root);
@@ -538,15 +493,11 @@ const turnPage = async (root, allRoots, button) => {
     return turned;
 };
 
-// ---------------------------------------------------------------------------------------
-// CSV
-
 const csvField = (value) => {
     const text = String(value ?? "");
     return /[",\r\n]/.test(text) || /^\s|\s$/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 };
 
-// Rectangular, RFC 4180 style: CRLF line ends, every row padded to the widest one.
 const toCsv = (rows) => {
     const width = Math.max(0, ...rows.map((row) => row.length));
     return rows.map((row) => Array.from({ length: width }, (_, i) => csvField(row[i])).join(",")).join("\r\n") + "\r\n";
@@ -583,9 +534,6 @@ const download = (fileName, text, type = "text/csv;charset=utf-8") => {
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
 };
 
-// ---------------------------------------------------------------------------------------
-// Page scan and export state
-
 const tableIds = new WeakMap();
 let nextTableId = 1;
 const idFor = (el) => {
@@ -593,7 +541,6 @@ const idFor = (el) => {
     return tableIds.get(el);
 };
 
-// Per-table export status, kept across re-renders: { tone, text }.
 const statuses = new Map();
 let busy = false;
 let notify = () => {};
@@ -611,10 +558,7 @@ const describeTable = (entry) => {
     return { ...entry, columns, page: page?.label ?? null, rendered };
 };
 
-// The page and every frame inside it that this page may read. A report placed in another report
-// through Looker's "URL embed" sits in an iframe: on the same site it's read like the page, but a
-// frame from another site, or a sandboxed one, can't be looked into. Those are listed instead, so
-// the widget can say why it sees no table and offer to open the frame's page directly.
+// Reports embedded from another site, or sandboxed, can't be read, so they're listed instead.
 const MAX_FRAME_DEPTH = 4;
 const MIN_FRAME_SIZE = { width: 120, height: 80 };
 
@@ -662,7 +606,6 @@ const scanPage = () => {
         const lookerRoots = findLookerTables(doc);
         const htmlTables = findHtmlTables(doc, lookerRoots);
         const allRoots = [...lookerRoots, ...htmlTables];
-        // Top to bottom, then left to right, the way the report reads.
         const position = (el) => {
             const box = (shownPart(el) ?? el).getBoundingClientRect();
             return [Math.round(offset.top + box.top), Math.round(offset.left + box.left)];
@@ -691,9 +634,6 @@ const signatureOf = (scan) =>
         busy,
     ]);
 
-// ---------------------------------------------------------------------------------------
-// Export
-
 const readHtmlTable = (el) => {
     if (el.tagName === "TABLE") {
         return [...el.rows].map((row) =>
@@ -708,7 +648,6 @@ const readHtmlTable = (el) => {
 const formatCount = (n) => n.toLocaleString();
 const rowsText = (n) => `${formatCount(n)} row${n === 1 ? "" : "s"}`;
 
-// Reads a Looker table: every page when it pages, every row of each page by scrolling.
 const collectLookerTable = async (table, allPages) => {
     const { el: root, allRoots, id } = table;
     const header = readHeader(root);
@@ -799,15 +738,12 @@ const runExclusive = async (job) => {
     }
 };
 
-// A text outline of the report's components (tags, classes, roles, and where text sits, but no
-// text), saved as a file. Lets a missed table be diagnosed without sharing the report's data.
-// Long lists show their first three children and the last, deep enough to reach table cells.
+// Structure only, never text, so a missed table can be diagnosed without sharing the data.
 const saveOutline = () => {
     const describe = (el) =>
         `${el.tagName.toLowerCase()}${[...el.classList].map((name) => `.${name}`).join("")}` +
         `${el.getAttribute("role") ? `[role=${el.getAttribute("role")}]` : ""}${el.hasAttribute("title") ? "[title]" : ""}` +
         `${[...el.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.nodeValue.trim()) ? " #text" : ""}` +
-        // Scroll sizes, so a table that doesn't scroll as expected can be diagnosed.
         `${el.scrollHeight > el.clientHeight + 2 && el.clientHeight > 0 ? ` {scroll ${el.scrollTop}/${el.scrollHeight}/${el.clientHeight} ${styleOf(el).overflowY}}` : ""}` +
         `${/dummy/.test(el.className) ? ` {h ${Math.round(el.getBoundingClientRect().height)}}` : ""}`;
     const lines = [];
@@ -835,9 +771,6 @@ const saveOutline = () => {
     });
     download(`${safeFileName(`${reportName()} - outline`)}.txt`, `${location.hostname}\n${lines.join("\n")}\n`, "text/plain;charset=utf-8");
 };
-
-// ---------------------------------------------------------------------------------------
-// Widget
 
 const flash = (table) => {
     const el = shownPart(table) ?? table;
@@ -911,7 +844,6 @@ const tableRow = (h, table, scan) => {
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-// Frames the page can't read into: say which, and offer to open each on its own.
 const embedList = (h, scan) =>
     h(
         "section",
@@ -1041,8 +973,7 @@ const subscribe = (onChange) => {
         lastSignature = "";
         throttled();
     };
-    // Frames load on their own schedule, so watch every readable document and look for new
-    // ones every few seconds.
+    // Frames load on their own schedule, so look for new ones every few seconds.
     const observer = new MutationObserver(throttled);
     const watched = new WeakSet();
     const watchDocuments = () => {
