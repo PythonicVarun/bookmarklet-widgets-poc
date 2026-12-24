@@ -1,5 +1,7 @@
 // bookmarklet: 🤖 ChatGPT status
 // about: On chatgpt.com. Same as Gemini: still answering or done, how long it took, and the start of the reply.
+// added: 2026-12-21
+// updated: 2026-12-21
 import { createChatStatusWidget } from "./chat-status.js";
 
 // ChatGPT's markup (checked 21 Dec 2026 on a saved chat): each answer is a

@@ -1,5 +1,7 @@
 // bookmarklet: ✨ Gemini status
 // about: On gemini.google.com. Whether the open chat is still answering, how long it took, and the start of the reply. Flashes when an answer lands while you're in another tab.
+// added: 2026-12-21
+// updated: 2026-12-21
 import { createChatStatusWidget } from "./chat-status.js";
 
 // Gemini's markup (checked 21 Dec 2026 against a live answer): each answer is a <model-response>

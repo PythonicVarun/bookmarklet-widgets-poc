@@ -1,5 +1,7 @@
 // bookmarklet: 📋 Looker Studio tables
 // about: On lookerstudio.google.com. Lists every table on the report page and saves each one as a CSV, scrolling and paging through it so you get every row, not just the ones on screen. Charts are skipped, and it tells you plainly when a page has only charts.
+// added: 2026-12-24
+// updated: 2026-12-24
 import { createWidget } from "./widget-shell.js";
 
 // Looker Studio (renamed Data Studio in Dec 2026, now also datastudio.google.com) draws tables

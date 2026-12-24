@@ -1,5 +1,7 @@
 // bookmarklet: 📬 Gmail follow-ups
 // about: On mail.google.com. Threads waiting on your reply, mail you sent that's had no answer for 2+ days, and unread mail, with Gmail's own nudges ranked first. Click a row to open the thread, ✓ to hide it until something new arrives.
+// added: 2026-12-21
+// updated: 2026-12-21
 import { createWidget, fetchOk, HttpError } from "./widget-shell.js";
 
 // Gmail's web app searches through an undocumented endpoint, /sync/u/<n>/i/bv, that needs

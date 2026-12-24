@@ -3,9 +3,11 @@
 Usage: uv run build.py
 
 Every src/*.js except the shared modules is a widget entry point and needs a
-`// bookmarklet: <name>` line, which becomes the bookmark's label, and an
-`// about: <text>` line, shown under it. esbuild (via npx) inlines the shell into each
-one, so every bookmarklet is self-contained: Gmail's CSP blocks loading scripts from
+`// bookmarklet: <name>` line, which becomes the bookmark's label, an
+`// about: <text>` line, shown under it, and `// added: YYYY-MM-DD` and
+`// updated: YYYY-MM-DD` lines, shown on its card and page. The install page lists
+the newest first, so a new widget never moves the ones people know. esbuild (via
+npx) inlines the shell into each one, so every bookmarklet is self-contained: Gmail's CSP blocks loading scripts from
 anywhere else.
 
 index.html lists every widget. Each widget also gets its own page at _site/<name>/,
@@ -18,6 +20,7 @@ import shutil
 import subprocess
 import sys
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from string import Template
 from urllib.parse import quote
@@ -41,14 +44,12 @@ ESBUILD_FLAGS = [
 ]
 TITLE_PATTERN = re.compile(r"^// bookmarklet: (.+)$", re.MULTILINE)
 ABOUT_PATTERN = re.compile(r"^// about: (.+)$", re.MULTILINE)
+ADDED_PATTERN = re.compile(r"^// added: (.+)$", re.MULTILINE)
+UPDATED_PATTERN = re.compile(r"^// updated: (.+)$", re.MULTILINE)
 LEADING_EMOJI = re.compile(r"^\W+")
 MARKERS = re.compile(
     r"(<!-- bookmarklets:start -->).*?(<!-- bookmarklets:end -->)", re.DOTALL
 )
-
-
-# Shown first on the install page, in this order; any other widget follows alphabetically.
-FEATURED = ("gmail.js", "nse.js", "gemini.js")
 
 
 @dataclass(frozen=True)
@@ -56,22 +57,17 @@ class Widget:
     slug: str
     title: str
     about: str
+    added: date
+    updated: date
     href: str
 
     @property
     def name(self) -> str:
         return LEADING_EMOJI.sub("", self.title)
 
-
-def widget_sources() -> list[Path]:
-    sources = [path for path in SRC.glob("*.js") if path.name not in SHARED_MODULES]
-    return sorted(
-        sources,
-        key=lambda path: (
-            FEATURED.index(path.name) if path.name in FEATURED else len(FEATURED),
-            path.name,
-        ),
-    )
+    @property
+    def dates(self) -> str:
+        return f"Added {format_date(self.added)} · Updated {format_date(self.updated)}"
 
 
 def read_header(source: Path, pattern: re.Pattern[str], label: str) -> str:
@@ -79,6 +75,38 @@ def read_header(source: Path, pattern: re.Pattern[str], label: str) -> str:
     if not match:
         raise ValueError(f"{source.name} has no '// {label}: <text>' line")
     return match.group(1).strip()
+
+
+def read_date(source: Path, pattern: re.Pattern[str], label: str) -> date:
+    text = read_header(source, pattern, label)
+    try:
+        return date.fromisoformat(text)
+    except ValueError as exc:
+        raise ValueError(
+            f"{source.name}: '// {label}: {text}' is not a YYYY-MM-DD date"
+        ) from exc
+
+
+def read_added(source: Path) -> date:
+    return read_date(source, ADDED_PATTERN, "added")
+
+
+def read_updated(source: Path, added: date) -> date:
+    updated = read_date(source, UPDATED_PATTERN, "updated")
+    if updated < added:
+        raise ValueError(f"{source.name}: updated {updated} is before added {added}")
+    return updated
+
+
+def format_date(day: date) -> str:
+    return f"{day.day} {day:%b %Y}"
+
+
+def widget_sources() -> list[Path]:
+    sources = [path for path in SRC.glob("*.js") if path.name not in SHARED_MODULES]
+    by_name = sorted(sources, key=lambda path: path.name)
+    # Stable sort, so widgets added on the same day stay in name order.
+    return sorted(by_name, key=read_added, reverse=True)
 
 
 def bundle(source: Path) -> str:
@@ -98,10 +126,13 @@ def to_bookmarklet(code: str) -> str:
 
 
 def build_widget(source: Path) -> Widget:
+    added = read_added(source)
     return Widget(
         slug=source.stem,
         title=read_header(source, TITLE_PATTERN, "bookmarklet"),
         about=read_header(source, ABOUT_PATTERN, "about"),
+        added=added,
+        updated=read_updated(source, added),
         href=to_bookmarklet(bundle(source)),
     )
 
@@ -111,6 +142,7 @@ def render_card(widget: Widget) -> str:
         '      <li class="card">'
         f'<a class="bookmarklet" href="{html.escape(widget.href)}">{html.escape(widget.title)}</a>'
         f"<p>{html.escape(widget.about)}</p>"
+        f'<p class="dates">{html.escape(widget.dates)}</p>'
         f'<a class="more" href="{widget.slug}/">Details →</a></li>'
     )
 
@@ -139,6 +171,7 @@ def render_widget_page(template: Template, widget: Widget) -> str:
         name=html.escape(widget.name),
         title=html.escape(widget.title),
         about=html.escape(widget.about),
+        dates=html.escape(widget.dates),
         href=html.escape(widget.href),
         details=read_details(widget),
     )

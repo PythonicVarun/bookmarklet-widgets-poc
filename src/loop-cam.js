@@ -1,5 +1,7 @@
 // bookmarklet: 🎥 Loop camera
 // about: On meet.google.com. Pick "Loop camera" in Meet's camera menu once, then switch from the widget between your live camera and short recorded clips of yourself.
+// added: 2026-12-22
+// updated: 2026-12-23
 import { createWidget } from "./widget-shell.js";
 import { openCameraSource } from "./loop-cam/camera.js";
 import { announceDeviceChange, installLoopDevice } from "./loop-cam/devices.js";

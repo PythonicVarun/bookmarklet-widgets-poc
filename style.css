@@ -549,6 +549,12 @@ footer .wrap {
 }
 
 /* Each widget's own page. */
+.dates,
+.card p.dates {
+    margin: 8px 0 0;
+    font-size: 13px;
+    color: var(--text-muted);
+}
 .card .more {
     display: inline-block;
     margin-top: 10px;
